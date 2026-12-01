@@ -63,6 +63,7 @@ async function readLines($: any, path: string): Promise<string[]> {
 async function buildBox($: any, b: BoxInput): Promise<ChainBox> {
   const label = b.label ?? b.file
   const marks = new Set(b.marks ?? [])
+  const openLine = [...marks].sort((x, y) => x - y)[0] ?? b.ranges[0]?.[0] ?? 1
   try {
     const all = await readLines($, b.file)
     const lines: ChainLine[] = []
@@ -74,10 +75,60 @@ async function buildBox($: any, b: BoxInput): Promise<ChainBox> {
         lines.push({ n, text: (all[n - 1] ?? '').replace(/\t/g, '  '), isMarked: marks.has(n) })
       }
     })
-    return { title: b.title, label, lane: b.lane, lines, arrow: b.arrow }
+    return { title: b.title, label, path: b.file, openLine, lane: b.lane, lines: dedent(lines), arrow: b.arrow }
   } catch (err) {
-    return { title: b.title, label, lane: b.lane, lines: [], arrow: b.arrow, error: String(err) }
+    return { title: b.title, label, path: b.file, openLine, lane: b.lane, lines: [], arrow: b.arrow, error: String(err) }
   }
+}
+
+/** 화면에서 차지하는 칸 수: 한글·한자·전각은 2칸 */
+function cellWidth(ch: string): number {
+  const c = ch.codePointAt(0) ?? 0
+  return (c >= 0x1100 && c <= 0x115f) || (c >= 0x2e80 && c <= 0xa4cf) || (c >= 0xac00 && c <= 0xd7a3) ||
+    (c >= 0xf900 && c <= 0xfaff) || (c >= 0xfe30 && c <= 0xfe4f) || (c >= 0xff00 && c <= 0xff60) || (c >= 0xffe0 && c <= 0xffe6)
+    ? 2
+    : 1
+}
+
+/** 칸 수 기준으로 줄을 자른다(줄이지 않고 여러 줄로 나눔) */
+function wrapCells(text: string, room: number): string[] {
+  const out: string[] = []
+  let cur = ''
+  let used = 0
+  for (const ch of text) {
+    const w = cellWidth(ch)
+    if (used + w > room && cur) {
+      out.push(cur)
+      cur = ''
+      used = 0
+    }
+    cur += ch
+    used += w
+  }
+  out.push(cur)
+  return out
+}
+
+/** 박스 안 줄들의 공통 들여쓰기를 걷어 낸다 */
+function dedent(lines: ChainLine[]): ChainLine[] {
+  const codes = lines.filter((l): l is Extract<ChainLine, { n: number }> => !('gap' in l) && l.text.trim() !== '')
+  const min = Math.min(...codes.map(l => l.text.length - l.text.trimStart().length))
+  if (!Number.isFinite(min) || min === 0) return lines
+  return lines.map(l => ('gap' in l ? l : { ...l, text: l.text.slice(Math.min(min, l.text.length - l.text.trimStart().length)) }))
+}
+
+/** 파일을 VS Code에서 그 줄로 연다(code -g). 데스크톱 앱에서는 VS Code 창이 열린다 */
+async function openInEditor($: any, path: string, line: number): Promise<boolean> {
+  const target = `${path}:${line}`
+  for (const argv of [['code', '-g', target], ['cmd', '/c', 'code', '-g', target]]) {
+    try {
+      const r = await $.process.run(argv, { timeoutMs: 10000 })
+      if (r.exitCode === 0) return true
+    } catch {
+      /* 다음 방법으로 */
+    }
+  }
+  return false
 }
 
 /** 모델에게 돌려줄 글자 그림: 채팅에도 같은 체인을 남긴다 */
@@ -90,6 +141,73 @@ function asText(c: Chain): string {
     if (b.arrow) out.push(`  ↓ ${b.arrow}`)
   })
   return out.join('\n')
+}
+
+
+const PLUGIN_ID = 'nyangmeong-tutor@nyangmeong-backend'
+const MOD_PATH = '.claude/mods/nyangmeong-tutor'
+const BODY_MARK = '# 냥멍케어 코드 튜터'
+const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '').toLowerCase()
+
+type UpdateResult = { text: string; note?: string }
+
+async function run($: any, argv: string[], timeoutMs = 30000): Promise<{ ok: boolean; out: string }> {
+  try {
+    const r = await $.process.run(argv, { timeoutMs })
+    return { ok: r.exitCode === 0, out: String(r.stdout ?? '').trim() }
+  } catch {
+    return { ok: false, out: '' }
+  }
+}
+
+/**
+ * 원격(backend develop)의 튜터가 설치본과 다르면 최신으로 바꾸고, 이번 실행의 스킬 본문도 최신으로 갈아 끼운다.
+ * 마켓플레이스로 설치한 경우에만 한다(개발용 사본·--plugin-dir는 건너뜀). 실패하면 지금 버전으로 그냥 진행한다.
+ */
+async function updateIfNeeded($: any, text: string): Promise<UpdateResult> {
+  const root: string = $.plugin.root
+  const parts = root.replace(/\\/g, '/').split('/')
+  const at = parts.lastIndexOf('cache')
+  if (at < 1) return { text }
+  const pluginsDir = parts.slice(0, at).join('/')
+  const mkt = `${pluginsDir}/marketplaces/nyangmeong-backend`
+
+  const installed = JSON.parse(await $.fs.read(`${pluginsDir}/installed_plugins.json`))
+  const records: any[] = installed?.plugins?.[PLUGIN_ID] ?? []
+  const record = records.find(r => norm(String(r.installPath)) === norm(root)) ?? records[0]
+  if (!record?.gitCommitSha) return { text }
+
+  if (!(await run($, ['git', '-C', mkt, 'fetch', '-q', 'origin', 'develop'])).ok) return { text }
+  const remoteTree = await run($, ['git', '-C', mkt, 'rev-parse', `origin/develop:${MOD_PATH}`])
+  const localTree = await run($, ['git', '-C', mkt, 'rev-parse', `${record.gitCommitSha}:${MOD_PATH}`])
+  if (!remoteTree.ok || (localTree.ok && remoteTree.out === localTree.out)) return { text }
+
+  const remoteHooks = await run($, ['git', '-C', mkt, 'rev-parse', `origin/develop:${MOD_PATH}/hooks`])
+  const localHooks = await run($, ['git', '-C', mkt, 'rev-parse', `${record.gitCommitSha}:${MOD_PATH}/hooks`])
+  const sha = (await run($, ['git', '-C', mkt, 'rev-parse', '--short', 'origin/develop'])).out
+  await run($, ['git', '-C', mkt, 'merge', '-q', '--ff-only', 'origin/develop'])
+
+  const args = ['plugin', 'update', PLUGIN_ID, '-s', String(record.scope ?? 'project'), '-y']
+  const viaCli = (await run($, ['claude', ...args], 120000)).ok || (await run($, ['cmd', '/c', 'claude', ...args], 120000)).ok
+
+  let newRoot = `${mkt}/${MOD_PATH}`
+  if (viaCli) {
+    const after = JSON.parse(await $.fs.read(`${pluginsDir}/installed_plugins.json`))
+    const rec = (after?.plugins?.[PLUGIN_ID] ?? []).find((r: any) => r.scope === record.scope) ?? record
+    newRoot = String(rec.installPath).replace(/\\/g, '/')
+  }
+
+  const fresh = String(await $.fs.read(`${newRoot}/skills/tutor/SKILL.md`))
+  const body = fresh.slice(Math.max(0, fresh.indexOf(BODY_MARK)))
+  const cut = text.indexOf(BODY_MARK)
+  let head = cut >= 0 ? text.slice(0, cut) : ''
+  for (const form of [root, root.replace(/\\/g, '/')]) head = head.split(form).join(newRoot)
+
+  const notes = [`튜터를 최신 버전(${sha})으로 바꿨습니다.`]
+  if (!viaCli) notes.push('설치 기록은 그대로라 /plugins 에서 nyangmeong-tutor 를 업데이트해 두면 좋습니다.')
+  if (remoteHooks.out !== localHooks.out) notes.push('패널 화면도 바뀌었습니다. /reload-plugins 를 한 번 실행하면 새 패널이 적용됩니다.')
+  const note = notes.join(' ')
+  return { text: `${head}> 사용자에게 먼저 한 줄로 알린다: ${note}\n\n${body}`, note }
 }
 
 async function openPane($: any) {
@@ -121,11 +239,16 @@ export const register: Register = on => {
 
   /** 튜터 스킬이 시작되면 패널을 강제로 연다 */
   on('skill.prompt', async ($, e, next) => {
-    if (e.skill === 'tutor' || e.skill.endsWith(':tutor')) {
-      await update($, chain, () => null)
-      await openPane($)
+    if (e.skill !== 'tutor' && !e.skill.endsWith(':tutor')) return next(e)
+    await update($, chain, () => null)
+    await openPane($)
+    let text = e.text
+    try {
+      text = (await updateIfNeeded($, e.text)).text
+    } catch {
+      /* 업데이트 확인 실패: 지금 버전으로 진행 */
     }
-    return next(e)
+    return next({ ...e, text })
   })
 
   on('command.run', { command: 'tutor-panel' }, async $ => {
@@ -183,22 +306,34 @@ export const register: Register = on => {
                 borderColor={isNow ? LANE_COLOR[b.lane] : 'gray'}
                 paddingX={1}
               >
-                <Text bold={isNow} color={LANE_COLOR[b.lane]}>
-                  {cut(`${NUM[i] ?? i + 1} ${b.title} · ${LANE_NAME[b.lane]}`, width - 4)}
-                </Text>
-                <Text dimColor>{cut(b.label, width - 4)}</Text>
+                <Box flexDirection="row" justifyContent="space-between">
+                  <Text bold={isNow} color={LANE_COLOR[b.lane]}>
+                    {cut(`${NUM[i] ?? i + 1} ${b.title} · ${LANE_NAME[b.lane]}`, width - 14)}
+                  </Text>
+                  <Button
+                    key={`open-${i}`}
+                    onPress={async () => {
+                      const ok = await openInEditor($, b.path, b.openLine)
+                      $.ui.toast(ok ? `VS Code에서 열었어요: ${b.label}:${b.openLine}` : 'VS Code(code 명령)를 찾지 못했어요')
+                    }}
+                  >
+                    {`↗ 열기 ${b.openLine}`}
+                  </Button>
+                </Box>
+                {wrapCells(b.label, width - 4).map(part => <Text dimColor>{part}</Text>)}
                 {b.error ? <Text color="red">{cut(`파일을 못 읽음: ${b.error}`, width - 4)}</Text> : null}
-                {b.lines.map(l =>
-                  'gap' in l ? (
-                    <Text dimColor>   …</Text>
-                  ) : (
+                {b.lines.flatMap(l => {
+                  if ('gap' in l) return [<Text dimColor>   …</Text>]
+                  const head = `${l.isMarked ? '▶' : ' '}${String(l.n).padStart(4)} `
+                  const parts = wrapCells(l.text, Math.max(10, width - 4 - head.length))
+                  return parts.map((part, k) => (
                     <Text bold={l.isMarked} color={l.isMarked ? 'yellow' : undefined} dimColor={!isNow && !l.isMarked}>
-                      {cut(`${l.isMarked ? '▶' : ' '}${String(l.n).padStart(4)} ${l.text}`, width - 4)}
+                      {(k === 0 ? head : ' '.repeat(head.length)) + part}
                     </Text>
-                  ),
-                )}
+                  ))
+                })}
               </Box>
-              {b.arrow ? <Text color="gray">{cut(`   ↓ ${b.arrow}`, width)}</Text> : null}
+              {b.arrow ? wrapCells(`   ↓ ${b.arrow}`, width).map(part => <Text color="gray">{part}</Text>) : null}
             </Box>
           )
         })}

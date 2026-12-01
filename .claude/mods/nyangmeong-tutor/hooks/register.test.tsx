@@ -14,7 +14,7 @@ const PANE = {
   },
 } as const
 
-const FILE = ['a', 'b', 'c', '  onElapsedRef.current();', 'e', 'f'].join('\n')
+const FILE = ['a', 'b', 'c', '  onElapsedRef.current();', 'e', '  ' + 'x'.repeat(120) + 'END'].join('\n')
 
 test('코드 체인이 패널에 실제 줄로 그려지고 강조가 옮겨진다', async ($, on) => {
   on('command.register', () => ({ value: { command: 'tutor-panel' } }))
@@ -22,13 +22,16 @@ test('코드 체인이 패널에 실제 줄로 그려지고 강조가 옮겨진�
   on('ui.open', () => ({ value: { isPlaced: true } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('fs.read', () => ({ value: FILE }))
+  const runs: string[][] = []
+  on('process.run', (_, e: any) => { runs.push(e.argv); return { value: { exitCode: 0, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } } })
+  on('ui.toast', () => ({ value: undefined }))
 
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const res: any = await $.tool.call({
     tool: 'mcp__nyangmeong-tutor__tutor_chain',
     feature: '화면 이동 안내',
     boxes: [
-      { title: '카운트다운', file: '/x.js', label: 'frontend/x.js', lane: 'front', ranges: [[1, 2], [4, 5]], marks: [4], arrow: '함수 호출' },
+      { title: '카운트다운', file: '/x.js', label: 'frontend/x.js', lane: 'front', ranges: [[1, 2], [4, 6]], marks: [4], arrow: '함수 호출' },
       { title: '이동', file: '/y.js', lane: 'front', ranges: [[1, 1]] },
     ],
   })
@@ -38,8 +41,15 @@ test('코드 체인이 패널에 실제 줄로 그려지고 강조가 옮겨진�
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /단계 1\/2/ }))?.text).toBeTruthy()
     expect((await ui.find({ type: 'Text', text: /▶   4/ }))?.text).toContain('onElapsedRef')
+    expect((await ui.find({ type: 'Button', key: 'open-0' } as any)) ).toBeTruthy()
+    expect((await ui.find({ type: 'Text', text: /END$/ }))?.text).toBeTruthy()
     await ui.unmount()
   }
+
+  const pui = await $.ui.mount({ ...PANE, surface: 'vscode' })
+  await pui.press({ key: 'open-0' } as any)
+  expect(runs[0]).toEqual(['code', '-g', '/x.js:4'])
+  await pui.unmount()
 
   await $.tool.call({ tool: 'mcp__nyangmeong-tutor__tutor_focus', index: 1 })
   const ui = await $.ui.mount({ ...PANE, surface: 'desktop' })

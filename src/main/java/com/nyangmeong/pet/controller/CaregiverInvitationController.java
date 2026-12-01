@@ -23,6 +23,7 @@ import com.nyangmeong.pet.dto.CaregiverInvitationCreateRequest;
 import com.nyangmeong.pet.dto.CaregiverInvitationCreateResult;
 import com.nyangmeong.pet.dto.CaregiverInvitationResponse;
 import com.nyangmeong.pet.dto.CaregiverInvitationSummary;
+import com.nyangmeong.pet.dto.ReceivedCaregiverInvitationSummary;
 import com.nyangmeong.pet.service.CaregiverInvitationService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * [공동양육 초대 컨트롤러]
  * - 이메일 초대 발송·보낸 초대 (SCR-MYP-005 5-1·5-2)
+ * - 받은 초대 목록 (AI 도구 — 수락·거절 카드의 초대 번호)
  * - 받은 초대 상세·수락·거절 (SCR-MYP-005 5-3~5-6)
  */
 @RestController
@@ -62,6 +64,14 @@ public class CaregiverInvitationController {
     public ResponseEntity<ApiResponse<List<CaregiverInvitationSummary>>> searchSentInvitations(
             @AuthenticationPrincipal LoginMember me) {
         return ResponseEntity.ok(ApiResponse.success(caregiverInvitationService.searchSentInvitations(me.id())));
+    }
+
+    @Operation(summary = "받은 공동양육 초대 목록")
+    @AiTool(name = "list_received_caregiver_invitations", domain = "pet", kind = AiToolKind.READ)
+    @GetMapping("/received")
+    public ResponseEntity<ApiResponse<List<ReceivedCaregiverInvitationSummary>>> searchReceivedInvitations(
+            @AuthenticationPrincipal LoginMember me) {
+        return ResponseEntity.ok(ApiResponse.success(caregiverInvitationService.searchReceivedInvitations(me.id())));
     }
 
     @Operation(summary = "받은 공동양육 초대 상세")

@@ -18,6 +18,7 @@
 | PATCH | /admin/care-missions/{careMsnSn} | 케어미션 수정(보상 포인트·달성 기준 횟수·사용 여부 중 보낸 칸만, 미션명·풀·이동 경로는 안 바꿈, 감사 로그). 추가·삭제 API 없음(미션은 코드의 활동과 짝). 바꾼 값은 다음 날 00:00 출제부터 반영하고, 이미 출제된 미션은 출제 때 복사한 배점(`DAY_MSN.SCOR_PNT`)·달성 기준(`DAY_MSN.ACHV_CRTR_NMTM`)으로 진행·정산한다. 사용을 꺼도 이미 출제된 미션은 진행된다. 아무 칸도 없거나 범위 밖이면 400 INVALID_INPUT_VALUE, 없는 미션 404 CARE_MISSION_NOT_FOUND | ADM-071-02·03 | LJS | AdminCareMissionUpdateRequest | AdminCareMissionSummary |
 | GET | /breeds | 반려동물 구분별 품종 마스터 목록(`?petSeCd=`) | CMU-002-13, CMU-004-06·13, MYP-003-02 (기능 분배 3.1절 10번) | KSJ | - | List<BreedSummary> |
 | GET | /caregiver-invitations | 내가 보낸 공동양육 초대 목록(계정 전체, 취소 포함, 삭제한 초대 제외) | MYP-005-03 | SJM | - | List<CaregiverInvitationSummary> |
+| GET | /caregiver-invitations/received | 내가 받은 공동양육 초대 목록. 로그인 계정 이메일(HMAC)로 받은 초대 중 만료 전 대기중·삭제 안 된 것만, 최신 발송순. 수락·거절할 수 있는 초대만 나온다. AI 도구 `list_received_caregiver_invitations`(READ)가 수락·거절 카드의 초대 번호를 얻는 데 쓴다(2026-12-01, LJS 작성) | MYP-005-05 | SJM | - | List<ReceivedCaregiverInvitationSummary> |
 | GET | /caregiver-invitations/{jntBrupInvtnSn} | 받은 초대 상세. 로그인 회원 누구나. 대기중이고 로그인 이메일이 초대 이메일과 같을 때만 초대한 사람·대상 반려동물 카드, 아니면 상태와 가린 이메일만(만료·처리·취소 여부를 이메일보다 먼저 판단, 취소는 PETC0035로 내려가고 프론트가 "취소된 초대예요"를 보인다, 삭제한 초대는 404) | MYP-005-05·09·10 | SJM | - | CaregiverInvitationResponse |
 | GET | /items/{itemSn}/image | 아이템 이미지(로그인 회원, 판매 중 아이템) | MYP-010-14, MYP-011-02 | LJS | - | 이미지 파일 |
 | GET | /members/me/points | 보유 포인트, 이번 달 적립·사용 합계와 건수, 오늘 미션 요약(주양육 반려동물 전체) | MYP-001-03·04, MYP-011-05, MYP-020-01·09 | SJM | - | PointResponse |
@@ -405,6 +406,17 @@ Python AI 서버가 사용자 쿠키를 그대로 넘겨 부른다. 경로에 `/
 | emailMatched | boolean | Y | 로그인 계정 이메일이 초대 이메일과 같은지 | JNT_BRUP_INVTN.INVTN_TRGT_EML_HMAC, MBR.ACNT_EML_HMAC, MYP-005-09 |
 | pets | List<CaregiverInvitationPetSummary> | N | 초대 대상 반려동물 카드(삭제된 반려동물은 빠짐) | INVTN_TRGT_PET.PET_SN, MYP-005-05 |
 | remainingPetCount | Integer | N | 내가 더 함께할 수 있는 반려동물 수 = max(0, 운영 설정 반려동물 최대 수 − 주양육·공동양육 합계). `pets`와 같은 조건(대기중이고 `emailMatched`)에서만 있다. 프론트가 이 수를 넘게 고르지 못하게 막는다 | PET·BRUP_REL 합계, MYP-005-05 |
+
+### ReceivedCaregiverInvitationSummary
+쓰는 API: GET /caregiver-invitations/received
+최신 발송순. 받는 사람 이메일은 본인 것이라 싣지 않는다.
+| 필드 | 타입 | 필수 | 검증·설명 | 근거 |
+| --- | --- | --- | --- | --- |
+| jntBrupInvtnSn | Long | Y | 수락·거절 경로의 번호 | JNT_BRUP_INVTN.JNT_BRUP_INVTN_SN |
+| sndrMbrNcnm | String | Y | 보낸 사람 닉네임. 파기된 회원은 "탈퇴한 회원" | JNT_BRUP_INVTN.SNDR_MBR_SN → MBR.MBR_NCNM, MYP-005-05 |
+| pets | List<CaregiverInvitationPetSummary> | Y | 초대 대상 반려동물(삭제된 반려동물 제외) | INVTN_TRGT_PET.PET_SN, MYP-005-05 |
+| regDt | LocalDateTime | Y | 발송일 | JNT_BRUP_INVTN.REG_DT |
+| invtnExpryDt | LocalDateTime | Y | 만료 예정일 | JNT_BRUP_INVTN.INVTN_EXPRY_DT, MYP-005-04 |
 
 ### CaregiverInvitationSummary
 쓰는 API: GET /caregiver-invitations

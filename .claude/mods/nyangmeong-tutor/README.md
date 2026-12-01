@@ -4,4 +4,8 @@
 
 - 스킬: `skills/tutor/SKILL.md`, 기능 지도: `skills/tutor/references/feature-map.md`
 - 패널(mod): `hooks/register.tsx`. 도구 `tutor_chain`, `tutor_focus`와 명령 `/tutor-panel`(패널 다시 열기)을 등록합니다.
-- 설치: 세 저장소의 `.claude/settings.json`이 켜 둡니다. 폴더를 신뢰하면 설치를 묻고, 직접 하려면 `/plugin install nyangmeong-tutor@nyangmeong-backend`.
+- 설치: 세 저장소의 `.claude/settings.json`은 켜기만 하고 내려받지 않습니다. 쓰려는 저장소(frontend, backend, ai)마다 한 번 설치합니다.
+  - VS Code: `/plugins` → Marketplaces 탭에서 `nyangmeong-backend` 새로 고침 → Plugins 탭에서 `nyangmeong-tutor` Install → "Install for this project"
+  - 터미널: `claude plugin marketplace update nyangmeong-backend` 후 `claude plugin install nyangmeong-tutor@nyangmeong-backend --scope project`
+- 실행: `/nyangmeong-tutor:tutor` (기능 이름을 붙이면 메뉴 없이 시작: `/nyangmeong-tutor:tutor 화면 이동 안내`). 패널을 닫았으면 `/tutor-panel`.
+- 세 저장소가 같은 상위 폴더에 나란히 있어야 프론트 → 백엔드 → DB 체인이 이어집니다.

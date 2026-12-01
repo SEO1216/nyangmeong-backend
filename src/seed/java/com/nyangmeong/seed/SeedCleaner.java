@@ -26,11 +26,16 @@ import com.nyangmeong.seed.core.SeedWarnings;
  *   SeedTables.KEPT_MEMBERS(시드가 만들었지만 사람이 남기기로 한 계정)
  * - 남기는 첨부파일 : 남기는 테이블·남긴 회원·남긴 공지 본문이 가리키는 파일. 지운 행의 서버 파일은 그대로 둔다
  * - 남긴 회원의 보유 포인트는 원장을 지우므로 0으로 맞춘다
+ * - 아이템은 판매 중(NTSL_YN = 'Y')과 SeedTables.KEPT_ITEMS만 남기고, 남긴 아이템의 그림 파일 행도 남긴다. 보유·착용 시트는 이미 비운다
  * - 장소는 옛 시드가 만든 가짜(이름이 'n호점'으로 끝나거나 카카오 장소 ID가 fake-로 시작)만 지운다. 장소를 가리키는 즐겨찾기는 이미 비운다
  */
 public final class SeedCleaner {
 
     private static final Pattern NOTICE_FILE = Pattern.compile("/api/files/(?:public/)?(\\d+)");
+
+    /** 지울 아이템 : 판매 중지이고 KEPT_ITEMS에 없는 것 */
+    private static final String DELETED_ITEM = SeedTables.KEPT_ITEMS.isEmpty() ? "NTSL_YN = 'N'"
+            : "NTSL_YN = 'N' AND ITEM_SN NOT IN (" + list(SeedTables.KEPT_ITEMS) + ")";
 
     private final Connection conn;
     private final Schema schema;
@@ -69,6 +74,7 @@ public final class SeedCleaner {
                 put(deleted, "NTC_MTTR", st.executeLargeUpdate(
                         "DELETE FROM NTC_MTTR WHERE NTC_MTTR_SN NOT IN (" + list(SeedTables.KEPT_NOTICES) + ")"));
                 put(deleted, "FAQ", st.executeLargeUpdate("DELETE FROM FAQ WHERE FAQ_SN NOT IN (" + list(SeedTables.KEPT_FAQS) + ")"));
+                put(deleted, "ITEM", st.executeLargeUpdate("DELETE FROM ITEM WHERE " + DELETED_ITEM));
                 put(deleted, "ATCH_FILE", st.executeLargeUpdate(files.isEmpty() ? "DELETE FROM ATCH_FILE"
                         : "DELETE FROM ATCH_FILE WHERE ATCH_FILE_SN NOT IN (" + list(files) + ")"));
                 put(deleted, "PLC", st.executeLargeUpdate(
@@ -105,6 +111,7 @@ public final class SeedCleaner {
                 kept.addAll(longs("SELECT DISTINCT " + fk.column() + " FROM " + fk.table() + " WHERE " + fk.column() + " IS NOT NULL"));
             }
         }
+        kept.addAll(longs("SELECT ATCH_FILE_SN FROM ITEM WHERE NOT (" + DELETED_ITEM + ")"));
         kept.addAll(longs("SELECT ATCH_FILE_SN FROM MBR WHERE ATCH_FILE_SN IS NOT NULL AND MBR_SN IN (" + list(members) + ")"));
         try (PreparedStatement ps = conn.prepareStatement(
                 "SELECT NTC_MTTR_CN FROM NTC_MTTR WHERE NTC_MTTR_SN IN (" + list(SeedTables.KEPT_NOTICES) + ")");

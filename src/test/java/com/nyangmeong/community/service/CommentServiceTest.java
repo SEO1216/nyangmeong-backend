@@ -13,6 +13,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import org.junit.jupiter.api.Test;
@@ -23,6 +24,7 @@ import com.nyangmeong.community.domain.LostReport;
 import com.nyangmeong.community.domain.Post;
 import com.nyangmeong.community.dto.CommentCreateRequest;
 import com.nyangmeong.community.dto.CommentResponse;
+import com.nyangmeong.community.dto.CommentSummary;
 import com.nyangmeong.community.dto.PostAuthor;
 import com.nyangmeong.community.mapper.CommentMapper;
 import com.nyangmeong.community.mapper.LostReportMapper;
@@ -278,21 +280,49 @@ class CommentServiceTest {
         when(lostReportMapper.selectByPstSn(PST)).thenReturn(lostReport);
     }
 
-    @Test
-    void 찾았어요_글의_댓글은_다른_회원에게_빈_목록() {
-        stubFoundLostReport();
+    private CommentSummary summary(String cmntCn) {
+        CommentSummary summary = new CommentSummary();
+        summary.setCmntCn(cmntCn);
+        return summary;
+    }
 
-        assertThat(service.search(OTHER, PST)).isEmpty();
-        verify(commentMapper, never()).selectList(any(), any());
+    private static final String WITH_PHONE = "010-1234-5678로 연락드렸어요";
+
+    @Test
+    void 찾았어요_글의_댓글은_다른_회원에게_전화번호를_가려_보인다() {
+        stubFoundLostReport();
+        when(commentMapper.selectList(PST, OTHER))
+                .thenReturn(new ArrayList<>(List.of(summary(WITH_PHONE), summary("제보 고마워요, 보리를 찾았어요"))));
+
+        List<CommentSummary> res = service.search(OTHER, PST);
+
+        assertThat(res).extracting(CommentSummary::getCmntCn)
+                .containsExactly("010-****-5678로 연락드렸어요", "제보 고마워요, 보리를 찾았어요");
     }
 
     @Test
-    void 찾았어요_글의_댓글은_작성자에게는_그대로_보인다() {
+    void 찾았어요_글의_댓글은_작성자에게는_원문_그대로_보인다() {
         stubFoundLostReport();
+        when(commentMapper.selectList(PST, MBR)).thenReturn(new ArrayList<>(List.of(summary(WITH_PHONE))));
 
-        service.search(MBR, PST);
+        List<CommentSummary> res = service.search(MBR, PST);
 
-        verify(commentMapper).selectList(PST, MBR);
+        assertThat(res).extracting(CommentSummary::getCmntCn).containsExactly(WITH_PHONE);
+    }
+
+    @Test
+    void 실종_중인_글의_댓글은_다른_회원에게도_원문_그대로_보인다() {
+        Post post = new Post();
+        post.setMbrSn(MBR);
+        when(postMapper.selectPost(PST, NORMAL)).thenReturn(post);
+        LostReport lostReport = new LostReport();
+        lostReport.setLostTpofSttsCd("CMUC0006");
+        when(lostReportMapper.selectByPstSn(PST)).thenReturn(lostReport);
+        when(commentMapper.selectList(PST, OTHER)).thenReturn(new ArrayList<>(List.of(summary(WITH_PHONE))));
+
+        List<CommentSummary> res = service.search(OTHER, PST);
+
+        assertThat(res).extracting(CommentSummary::getCmntCn).containsExactly(WITH_PHONE);
     }
 
     @Test

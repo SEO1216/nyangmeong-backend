@@ -120,18 +120,18 @@ public class LostReportService {
     public LostReportResponse getReport(Long mbrSn, Long lostTpofSn) {
         LostReportDetail detail = getDetailOrThrow(lostTpofSn);
         boolean owner = mbrSn.equals(detail.getMbrSn());
-        if (!owner) {
-            if (LostReportStatus.FOUND.is(detail.getLostTpofSttsCd())) {
-                return LostReportResponse.closed(detail);
-            }
-            if (isExpired(detail)) {
-                throw new CustomException(ErrorCode.LOST_REPORT_NOT_FOUND);
-            }
+        boolean found = LostReportStatus.FOUND.is(detail.getLostTpofSttsCd());
+        if (!owner && !found && isExpired(detail)) {
+            throw new CustomException(ErrorCode.LOST_REPORT_NOT_FOUND);
         }
         /** 작성자 본인 조회는 조회수에 넣지 않는다. 같은 회원·같은 날 이력이 이미 있으면 0건 */
         if (!owner && postMapper.insertViewIgnore(detail.getPstSn(), mbrSn) > 0) {
             postMapper.updateInqCnt(detail.getPstSn());
             detail.setInqCnt(detail.getInqCnt() + 1);
+        }
+        /** 찾았어요 글은 남에게 본문·연락처·사진만 가린다 : 연락처 복호화·사진 조회도 하지 않는다 */
+        if (!owner && found) {
+            return LostReportResponse.closed(detail, postMapper.existsLike(detail.getPstSn(), mbrSn));
         }
         return toResponse(mbrSn, detail);
     }

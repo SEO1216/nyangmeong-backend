@@ -844,6 +844,15 @@
 - 기다리는 것: 없음(Python 설명이 없는 도구는 싣지 않아 지금 동작은 그대로. 새 칸 `response`는 백엔드가 먼저 정하고 ai 세션에 알린다. ai image 블록은 ai 세션)
 - 완료 조건: `GET /internal/ai/tools`에 READ `get_observation_photo`가 `response: "file"`과 함께 실리고, 기존 도구 정의는 그대로(`response`는 파일을 돌려주는 도구에만 싣는다), 기동 로그에 `[AiTool] 제외`가 없다
 
+## SCR-AIM-012 AI 일정 생성 확인 · 받은 공동양육 초대 읽기 도구·라우팅 플레이스 행 — 끝
+- 기능: 명세 기능 ID 추가 없음(AI 매니저 쓰기 카드 후속 — ai 핸드오프 "새 도구 싣기 후속 ①"·"백엔드 기준 데이터"), 걸치는 기능 FN-AIM-012-19(공동양육 초대 수락·거절 카드), FN-MYP-005-05~08, FN-AIM-004-01·09(라우팅 매핑표)
+- 요청: LJS(2026-12-01, 문서 최신화 뒤 남은 백엔드 1·2번)
+- 기다리는 것: 없음
+- 완료 조건: `/start` 기획의 완료 조건을 따른다.
+- 결과 (2026-12-01): 검증 통과(2회차 — 1회차는 변경 절 (3) UPDATE를 PRRT_SEQ로 찾아 공용 DB 0건, 화면 ID·화면 이름으로 고침), 사람 확인. 테스트는 기존 파일을 건드리지 않고 새 `CaregiverInvitationReceivedServiceTest`
+- 연결 남음: B-01 (ai 저장소 `list_received_caregiver_invitations` 설명·스냅샷·tool_eval T135, LJS ai)
+- 연결 남음: B-02 (공용 DB 변경 절 v0.15 (3) 실행, 사람 / ai `data/routes.snapshot.json` 갱신, LJS ai)
+
 ## 제외
 - FN-COM-002-01·03·04·05·06·07·08·10·12·13·14·16·17·18·19·20·21·22·23: 화면만 있다(서버 동작 없음)
 - FN-COM-002-11: 채팅 안 읽은 수 API는 KSJ(채팅, 마일스톤 담당 표 COM-009)

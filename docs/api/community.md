@@ -16,14 +16,14 @@
 | GET | /chat-rooms/{otoChatRoomSn}/messages | 대화 메시지 조회(커서 방식, 최신순). `?beforeChatMsgSn=&size=30` — 처음은 `beforeChatMsgSn` 없이, 위로 스크롤하면 받은 것 중 가장 오래된 `chatMsgSn`을 넘긴다. `size` 최대 50. 내가 나갔다가 복귀한 방은 나가기 전 메시지를 주지 않는다(상대에게는 그대로) | CMU-005-04, COM-009 | KSJ | - | ChatMessageSliceResponse |
 | GET | /community-ai-commentaries | 오늘의 이야기 조회(`?cmtryCrtrYmd=`) | CMU-001-05 | KSJ | - | CommunityAiCommentaryResponse |
 | GET | /lost-reports | 실종 제보 목록(상태·지역·동물 구분·최종 목격 기간·키워드(제목·지역명·품종·특징), 12건), `mineYn=true`면 내 글만(만료 글 포함) | CMU-002-01~04 | KSJ | - | Page<LostReportSummary> |
-| GET | /lost-reports/{lostTpofSn} | 실종 제보 상세(목격 장소 좌표, 찾았어요 후 비공개 처리) | CMU-002-05·06 | KSJ | - | LostReportResponse |
+| GET | /lost-reports/{lostTpofSn} | 실종 제보 상세(목격 장소 좌표, 찾았어요 글은 작성자가 아니면 본문·연락처·사진만 null, 조회수는 실종 글과 같이 다른 회원 하루 한 번) | CMU-002-05·06 | KSJ | - | LostReportResponse |
 | GET | /news | 펫뉴스 목록(쿼리 `newsClsfCd`·`keyword`·`page`·`size`, 최신순 10건, 상세 하단 최신 5건은 `size=5`) | CMU-003-01~04 | KSJ | - | Page<NewsSummary> |
 | GET | /news/{newsSn} | 펫뉴스 상세 | CMU-003-04 | KSJ | - | NewsResponse |
 | GET | /posts | 펫이야기 목록(게시판·정렬·키워드, 인기글 배지, 10건, `mineYn=true`면 내 글만, 항목마다 `owner`). 상세 하단 최신 5건도 사용 | CMU-001-01~04·08·10 | KSJ | - | Page<PostSummary> |
 | GET | /posts/health-tips | 오늘의 건강팁 최대 3건. 관리자 지정 글은 지정 자리에, 빈 자리는 자동 선정 글(규칙은 `GET /admin/community/exposure/health-tips`) | CMU-001-07 | KSJ | - | List<PostSummary> |
 | GET | /posts/popular-photo | 인기 포토(7일 → 30일 → 전체 순 대체) | CMU-001-06 | KSJ | - | PostResponse |
 | GET | /posts/{pstSn} | 게시글 상세(조회수 동일 사용자 1일 1회 증가) | CMU-001-10 | KSJ | - | PostResponse |
-| GET | /posts/{pstSn}/comments | 댓글·대댓글 목록(삭제 댓글 대체 문구) | CMU-001-11, CMU-002-07 | KSJ | - | List<CommentSummary> |
+| GET | /posts/{pstSn}/comments | 댓글·대댓글 목록(삭제 댓글 대체 문구, 찾았어요 실종 글을 글 작성자가 아닌 회원이 보면 `cmntCn`의 휴대전화번호·이메일을 가림 「010-****-5678」) | CMU-001-11, CMU-002-07 | KSJ | - | List<CommentSummary> |
 | POST | /care-matches | 매칭 요청(채팅방 기준, 보호자만. 요청 시점의 모집글 조건을 복사해 조건 버전을 만든다. 요청 취소된 매칭은 같은 행으로 다시 요청해 조건 버전이 늘어난다). 상대(지원자)가 나간 방이면 409 `CARE_MATCH_COUNTERPART_LEFT`(메시지를 보내 상대가 돌아오면 요청할 수 있다) | CMU-005-06 | KSJ | CareMatchCreateRequest | CareMatchResponse |
 | POST | /care-matches/{petPrtcMtchSn}/accept | 매칭 수락(제공자만, 게시글당 1명 확정, 모집글이 매칭완료로 바뀌고 같은 글의 다른 방은 모집 종료 안내를 받고 읽기 전용(CHTC0002)이 됨) | CMU-005-07 | KSJ | - | - |
 | POST | /care-matches/{petPrtcMtchSn}/cancel | 수락 전 매칭 요청 취소(보호자만, 사유 필수) | CMU-005-06 | KSJ | CareMatchCancelRequest | - |
@@ -949,14 +949,14 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 
 ### LostReportResponse
 쓰는 API: GET /lost-reports/{lostTpofSn}; POST /lost-reports; PATCH /lost-reports/{lostTpofSn}
-찾았어요 상태면 작성자가 아닌 회원에게 제목·상태·처리 시각만 주고 나머지 N 필드는 null이다(CMU-002-09).
+찾았어요 상태면 작성자가 아닌 회원에게 `pstCn`·`cnpl`·`imgs`(와 작성자 전용 `expryCrtrDt`·`dscvAutoCmntCn`)만 null이고 나머지는 실종 글과 같다(CMU-002-09, 사람 결정 2026-12-01. 본문·사진은 연락처가 섞이기 쉬워 가린다).
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
 | lostTpofSn | Long | Y | | LOST_TPOF.LOST_TPOF_SN |
 | pstSn | Long | Y | 좋아요·댓글·신고에 쓴다 | LOST_TPOF.PST_SN |
-| mbrSn | Long | N | 작성자 회원 번호(댓글 「작성자」 배지). 찾았어요로 닫힌 응답은 null | PST.MBR_SN, CMU-002-07, 추가 요청 2026-10-30 |
+| mbrSn | Long | N | 작성자 회원 번호(댓글 「작성자」 배지) | PST.MBR_SN, CMU-002-07, 추가 요청 2026-10-30 |
 | mbrNcnm | String | N | 작성자 닉네임(화면 "토리맘 · 등록일시"). 파기된 회원(이메일 HMAC `PURGED`)은 「탈퇴한 회원」(탈퇴했지만 파기 전이면 원래 닉네임) | MBR.MBR_NCNM, 화면설계서 SCR-CMU-002-02 |
-| mbrAtchFileSn | Long | N | 작성자 프로필 사진 번호(`GET /files/{번호}`). 사진이 없거나 찾았어요로 닫힌 응답이면 null. 파기된 회원이면 null | MBR.ATCH_FILE_SN, 추가 요청 2026-10-30 |
+| mbrAtchFileSn | Long | N | 작성자 프로필 사진 번호(`GET /files/{번호}`). 사진이 없으면 null. 파기된 회원이면 null | MBR.ATCH_FILE_SN, 추가 요청 2026-10-30 |
 | regDt | LocalDateTime | N | 게시글 등록 일시 | PST.REG_DT, 화면설계서 SCR-CMU-002-02 |
 | pstTtl | String | Y | | PST.PST_TTL, CMU-002-09 |
 | lostTpofSttsCd | String | Y | 공통코드 CMUG03(실종·찾았어요) | LOST_TPOF.LOST_TPOF_STTS_CD, CMU-002-09 |

@@ -1,6 +1,6 @@
 {
   "name": "nyangmeong-tutor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "냥멍케어 코드 튜터: 큰 기능의 실제 코드 줄을 박스로 이어 붙인 코드 체인을 옆 패널에 띄우고 단계별로 읽게 한다",
   "types": "./types/index.d.ts"
 }

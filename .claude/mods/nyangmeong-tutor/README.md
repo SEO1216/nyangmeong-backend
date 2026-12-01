@@ -9,4 +9,5 @@
   - Claude 데스크톱 앱: 입력창 옆 + → Plugins → 마켓플레이스가 없으면 Add marketplace에 `kkori-lab/nyangmeong-backend` → Add plugin에서 `nyangmeong-tutor`
   - 터미널: `claude plugin marketplace update nyangmeong-backend` 후 `claude plugin install nyangmeong-tutor@nyangmeong-backend --scope project`
 - 실행: `/nyangmeong-tutor:tutor` (기능 이름을 붙이면 메뉴 없이 시작: `/nyangmeong-tutor:tutor 화면 이동 안내`). 패널을 닫았으면 `/tutor-panel`.
+- 업데이트: `/nyangmeong-tutor:tutor`를 실행할 때마다 backend develop의 튜터와 설치본을 비교해 다르면 자동으로 최신화하고 최신 스킬로 진행합니다. 패널 화면(hooks)이 바뀐 경우에는 `/reload-plugins`를 한 번 실행해야 새 패널이 적용됩니다. 고쳐서 올릴 때는 `.claude-plugin/plugin.json`의 version도 올립니다.
 - 세 저장소가 같은 상위 폴더에 나란히 있어야 프론트 → 백엔드 → DB 체인이 이어집니다.

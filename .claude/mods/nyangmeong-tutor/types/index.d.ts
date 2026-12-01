@@ -7,6 +7,10 @@ export type ChainBox = {
   title: string
   /** 저장소 기준 상대 경로(표시용) */
   label: string
+  /** 파일의 절대 경로(열기 링크용) */
+  path: string
+  /** 열기 링크가 여는 줄: 첫 짚는 줄, 없으면 첫 줄 */
+  openLine: number
   lane: Lane
   lines: ChainLine[]
   /** 다음 박스로 넘어가는 화살표 설명. 마지막 박스는 없음 */

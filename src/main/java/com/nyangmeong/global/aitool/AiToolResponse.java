@@ -9,9 +9,13 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 /**
  * [AI 매니저 도구 1건]
  * - params 키 : 경로 변수·쿼리·요청 본문 칸 이름(camelCase)
+ * - response : 응답 종류. 파일(사진 등 바이트)을 돌려주는 도구만 "file", 그 밖은 키째 없음(JSON 응답)
  */
 public record AiToolResponse(String name, String domain, AiToolKind kind, Call call, Map<String, Param> params,
-        List<Rule> rules) {
+        List<Rule> rules, @JsonInclude(JsonInclude.Include.NON_NULL) String response) {
+
+    /** 파일 응답 */
+    public static final String RESPONSE_FILE = "file";
 
     /** 호출 경로 : contentType은 multipart 요청일 때만 */
     @JsonInclude(JsonInclude.Include.NON_NULL)

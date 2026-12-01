@@ -2,13 +2,13 @@
 
 ## 지금 하는 것
 
-SCR-SEED 시연용 시드 데이터 재구성 (3차: 배포 서버 아이템 남기기) — 끝 (2026-12-01). `seedClean`이 판매 중 아이템(58~87, 28개)과 `KEPT_ITEMS`(빈 목록 — 판매 중지 1~57은 배포 서버에 그림 파일이 없음)·그 그림 행을 남기고 판매 중지 아이템만 지운다. 검증 `통과`(2회차, 1회차는 로컬 확인 근거 없음 → 검증 에이전트가 공용 DB 덤프 로컬 DB로 직접 확인), 사람 확인 2026-12-01(로컬 `nyangmeong_check`에서 seedClean ITEM 50 삭제·seedData 통과)
+SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 관찰 사진 — 끝 (2026-12-01). 도구 목록 `AiToolResponse`에 응답 종류 칸 `response`(`ResponseEntity<byte[]>` 반환 도구만 `file`, 그 밖은 키 없음)를 넣고 `ObservationController.getPhoto`를 READ 도구 `get_observation_photo`로 실었다(건강 READ 14→15). 검증 `통과`(1회차), 사람 확인 2026-12-01. 추가-1: 검증 뒤 ai 세션에 계약과 ai 할 일을 메시지로 보냄(ai 세션 수신 확인, 지금 마일스톤 끝난 뒤 /start 후보로 올린다고 답함)
 
 ## 다음에 할 것
 
+- SCR-AIM-012 관찰 사진 도구 연결 남음: ai 세션(받음, 2026-12-01) — 실행기가 `response: "file"`이면 이미지를 image 블록으로 모델에 넘기기, `tool_prompts.yaml` `get_observation_photo` 설명(없으면 싣지 않아 동작 그대로)·`tools.snapshot.json`·tool_eval, 비교 기준(크기는 `obsrvSz`·`obsrvChgCd`, 사진은 색·모양·경계, 진단 안 함, 장 수 상한). PR을 올리면 ai 세션에 PR 번호를 알린다(병합 전에는 ai가 로컬 백엔드 LJS 브랜치로 확인). PR 본문에 JAJ 알림: `ObservationController.getPhoto`에 `@AiTool` 한 줄, 경로·응답 변경 없음. 나머지 파일 GET 6개는 ai image 블록이 관찰 사진으로 돌아간 뒤 같은 `response` 칸으로
 - SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
 - 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)
-- 미룸(사람 2026-11-27 "지금 에이전트부터 잘 돌아가는 게 우선"): SCR-AIM-012 멀티모달 GET 관찰 사진(마일스톤 `대기` 절). 기획 초안: 도구 목록에 `response: "file"`(`ResponseEntity<byte[]>` 반환 도구만), READ `get_observation_photo`, `HealthAiToolCatalogTest` READ 14→15. 나머지 파일 GET은 관찰 사진으로 ai image 블록이 돌아간 뒤
 - AI 매니저 대응 범위 다음(사람 결정 2026-11-26·27): 도메인별 쓰기 카드 후보를 도메인마다 /start(pet은 2026-11-27 8개 끝·메인 바로가기 저장은 최상위 배열이라 뺌, health는 2026-11-27 6개 끝, 나머지 health 후보 8개는 뺌, place는 2026-11-27 즐겨찾기 저장 1개 끝, support 1:1 문의 쓰기 3개는 뺌(사람 2026-11-27). 회원은 2026-11-27 닉네임·프로필 사진 2개 끝(휴대전화번호는 뺌). 가계부 여러 건·조건 전체 삭제는 2026-11-27 끝(쿼리 번호 목록 칸), 남은 쓰기 카드 후보 없음. JAJ에게 표시·400 칸 이름만 바뀌었다고 알린다. 프론트 `milestones/LJS.md`에 `건강 등록·종료 카드 실행 확인 — 대기` 절 넣음. 서비스 400 칸 이름 포함, 남의 도메인은 담당과 먼저). 알림 설정 저장 카드는 2026-11-27 끝(enum 칸 `values`). 멀티모달 GET(사진·파일 응답 7개)은 관찰 사진부터, 도구 목록 응답 종류 칸과 ai image 블록을 ai와 정한 뒤. 채팅 읽기·`GET /members/me`는 일부러 뺌(상대 회원 글·복호화 개인정보). 표의 뺌(인증·탈퇴·비밀번호·이메일 변경·채팅 쓰기·신고·차단·좋아요·커뮤니티 글·댓글 쓰기·펫돌봄 거래 단계)에는 붙이지 않는다
 - 사람(공용 DB 적용, 발표 2026-12-08의 3~4일 전): README "시연용 시드 데이터" 11단계대로(아이템은 판매 중 58~87이 남는다, 2026-12-01). 로컬 확인용 `nyangmeong_check`는 확인 뒤 DROP. 먼저 팀에 알린다(테스트 계정 201~216의 반려동물·글이 새 데이터로 바뀌고 가짜 장소 512곳이 지워진다), 공용 DB 전체 mysqldump 백업
 - 정하기(사람): 남긴 테스트 계정 닉네임(냥멍44975548·bbbbbbbbbb·냥멍TEST·dev60 등)이 주인공 알림·댓글에 보인다. 시연 전에 바꿀지

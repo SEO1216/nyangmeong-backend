@@ -839,10 +839,12 @@
 - 추가: 없음
 - 연결 남음: FN-AIM-012-05·13 (ai 저장소 `tool_prompts.yaml` 세 도구 설명·확인 말·스냅샷·`tool_eval`, ai 세션)
 
-## SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 관찰 사진 — 대기
+## SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 관찰 사진 — 끝
 - 기능: 명세 기능 ID 추가 없음(핸드오프 "AI 매니저 대응 범위 다음" 멀티모달 GET 7개 중 관찰 사진부터, 사람 2026-11-27 "1번 ㄱㄱ"), 걸치는 기능 FN-AIM-012-05·13, FN-HLT-002-20~25
 - 기다리는 것: 없음(Python 설명이 없는 도구는 싣지 않아 지금 동작은 그대로. 새 칸 `response`는 백엔드가 먼저 정하고 ai 세션에 알린다. ai image 블록은 ai 세션)
 - 완료 조건: `GET /internal/ai/tools`에 READ `get_observation_photo`가 `response: "file"`과 함께 실리고, 기존 도구 정의는 그대로(`response`는 파일을 돌려주는 도구에만 싣는다), 기동 로그에 `[AiTool] 제외`가 없다
+- 결과 (2026-12-01): 검증 통과(1회차), 사람 확인. `AiToolResponse.response`(`ResponseEntity<byte[]>` 반환만 `file`), `get_observation_photo` READ, 새 `AiToolCatalogFileResponseTest`, `HealthAiToolCatalogTest` READ 14→15. 추가-1: ai 세션에 계약·할 일 메시지(수신 확인)
+- 연결 남음: FN-AIM-012-05·13·FN-HLT-002-20~25 (ai 실행기 image 블록·`tool_prompts.yaml` 설명·스냅샷·tool_eval, LJS ai)
 
 ## SCR-AIM-012 AI 일정 생성 확인 · 받은 공동양육 초대 읽기 도구·라우팅 플레이스 행 — 끝
 - 기능: 명세 기능 ID 추가 없음(AI 매니저 쓰기 카드 후속 — ai 핸드오프 "새 도구 싣기 후속 ①"·"백엔드 기준 데이터"), 걸치는 기능 FN-AIM-012-19(공동양육 초대 수락·거절 카드), FN-MYP-005-05~08, FN-AIM-004-01·09(라우팅 매핑표)

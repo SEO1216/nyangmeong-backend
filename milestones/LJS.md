@@ -855,6 +855,14 @@
 - 연결 남음: B-01 (ai 저장소 `list_received_caregiver_invitations` 설명·스냅샷·tool_eval T135, LJS ai)
 - 연결 남음: B-02 (공용 DB 변경 절 v0.15 (3) 실행, 사람 / ai `data/routes.snapshot.json` 갱신, LJS ai)
 
+## SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 나머지 파일 6개 — 끝
+- 기능: 명세 기능 ID 추가 없음(핸드오프 "멀티모달 GET 7개" 중 관찰 사진 다음 6개), 걸치는 기능 FN-AIM-012-05·13
+- 요청: ai-95(2026-12-01, PDF는 (b) 실패로 돌림 — 사람 결정)
+- 기다리는 것: 없음
+- 완료 조건: `GET /internal/ai/tools`에 파일 GET 6개가 `response: "file"`과 함께 실리고 기존 도구 정의는 그대로, 기동 로그에 `[AiTool] 제외`가 없다
+- 결과 (2026-12-01): 검증 통과(1회차), 사람 확인. 컨트롤러 6개에 `@AiTool` 한 줄, 기존 테스트 기대값 변경(Health READ 15→16·Expense READ 7→8·전체 12→13·Pet READ 14→16·전체 26→28·FileResponse 도구 3→4, Support에 검사 추가), `docs/api/ai.md`
+- 연결 남음: M-01~06 (ai `tool_prompts.yaml` 설명·스냅샷, LJS ai)
+
 ## 제외
 - FN-COM-002-01·03·04·05·06·07·08·10·12·13·14·16·17·18·19·20·21·22·23: 화면만 있다(서버 동작 없음)
 - FN-COM-002-11: 채팅 안 읽은 수 API는 KSJ(채팅, 마일스톤 담당 표 COM-009)

@@ -1,5 +1,6 @@
 package com.nyangmeong.global.aitool;
 
+import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -22,6 +23,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.nyangmeong.global.code.CommonCodeService;
 import com.nyangmeong.global.code.CommonCodeSummary;
 import com.nyangmeong.global.error.GlobalExceptionHandler;
+import com.nyangmeong.global.file.FileController;
+import com.nyangmeong.global.file.FileStore;
 import com.nyangmeong.global.log.SensitiveDataMasker;
 import com.nyangmeong.global.response.ApiResponse;
 import com.nyangmeong.global.security.AuthMemberMapper;
@@ -38,8 +41,9 @@ import com.nyangmeong.global.security.jwt.TokenCookies;
  * [검사 - 도구 목록 응답 종류 response]
  * - ResponseEntity<byte[]>를 돌려주는 도구만 response "file"
  * - JSON(ApiResponse·Void)을 돌려주는 도구는 response 키가 없다
+ * - 실제 공용 파일 GET(FileController)도 get_shared_file 로 실린다
  */
-@WebMvcTest(controllers = AiToolCatalogController.class)
+@WebMvcTest(controllers = {AiToolCatalogController.class, FileController.class})
 @Import({SecurityConfig.class, JwtTokenProvider.class, JwtProperties.class, TokenCookies.class,
         ErrorResponseWriter.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class,
         SensitiveDataMasker.class, GlobalExceptionHandler.class, AiToolCatalogService.class, TokenHashUtil.class,
@@ -57,6 +61,9 @@ class AiToolCatalogFileResponseTest {
 
     @MockitoBean
     AuthMemberMapper authMemberMapper;
+
+    @MockitoBean
+    FileStore fileStore;
 
     private static String tool(String name) {
         return "$.data.tools[?(@.name == '" + name + "')]";
@@ -89,10 +96,23 @@ class AiToolCatalogFileResponseTest {
     }
 
     @Test
-    void 도구_수는_셋이다() throws Exception {
+    void 도구_수는_넷이다() throws Exception {
         givenCodes();
         mockMvc.perform(get(PATH))
-                .andExpect(jsonPath("$.data.tools.length()").value(3));
+                .andExpect(jsonPath("$.data.tools.length()").value(4));
+    }
+
+    @Test
+    void 공용_파일_도구는_파일_응답이고_경로_칸만_있다() throws Exception {
+        givenCodes();
+        String t = tool("get_shared_file");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".kind").value("READ"))
+                .andExpect(jsonPath(t + ".domain").value("support"))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/files/{atchFileSn}"))
+                .andExpect(jsonPath(t + ".params.atchFileSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.*", hasSize(1)));
     }
 
     @RestController

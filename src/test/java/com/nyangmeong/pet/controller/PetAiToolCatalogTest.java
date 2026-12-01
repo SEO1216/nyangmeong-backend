@@ -41,11 +41,11 @@ import com.nyangmeong.pet.service.PointService;
 
 /**
  * [검사 - 반려동물 도메인 AI 도구 목록]
- * - 실제 반려동물 컨트롤러의 @AiTool이 빠짐없이 실리는지 (READ 14 + CARD 12)
+ * - 실제 반려동물 컨트롤러의 @AiTool이 빠짐없이 실리는지 (READ 16 + CARD 12)
  */
 @WebMvcTest(controllers = {AiToolCatalogController.class, PetController.class, CaregiverInvitationController.class,
         CareMissionController.class, PointController.class, PointLedgerController.class,
-        PixelCharacterController.class})
+        PixelCharacterController.class, PetCharacterController.class, ItemController.class})
 @Import({SecurityConfig.class, JwtTokenProvider.class, JwtProperties.class, TokenCookies.class,
         ErrorResponseWriter.class, RestAuthenticationEntryPoint.class, RestAccessDeniedHandler.class,
         SensitiveDataMasker.class, GlobalExceptionHandler.class, AiToolCatalogService.class, TokenHashUtil.class})
@@ -86,20 +86,49 @@ class PetAiToolCatalogTest {
     }
 
     @Test
-    void 반려동물_READ_14개와_CARD_12개가_빠짐없이_실린다() throws Exception {
+    void 반려동물_READ_16개와_CARD_12개가_빠짐없이_실린다() throws Exception {
         givenCodes();
         mockMvc.perform(get(PATH))
-                .andExpect(jsonPath("$.data.tools.length()").value(26))
+                .andExpect(jsonPath("$.data.tools.length()").value(28))
                 .andExpect(jsonPath("$.data.tools[*].name", containsInAnyOrder("accept_caregiver_invitation",
                         "cancel_caregiver_invitation", "delete_caregiver_invitation", "delete_pet", "draft_caregiver_invitation", "draft_equipped_items",
                         "draft_item_purchase", "draft_pet", "draft_pet_update", "get_caregiver_invitation",
-                        "get_pet", "get_pet_limit", "get_pixel_character", "get_points", "list_caregivers", "list_daily_missions",
+                        "get_item_image", "get_pet", "get_pet_character_image", "get_pet_limit", "get_pixel_character", "get_points", "list_caregivers", "list_daily_missions",
                         "list_pets", "list_pixel_characters",
                         "list_point_ledger_months", "list_point_ledgers", "list_received_caregiver_invitations",
                         "list_sent_caregiver_invitations", "list_shop_items",
                         "reject_caregiver_invitation", "set_representative_pet", "unlink_caregiver")))
-                .andExpect(jsonPath("$.data.tools[?(@.kind == 'READ')].name", hasSize(14)))
-                .andExpect(jsonPath("$.data.tools[?(@.domain == 'pet')].name", hasSize(26)));
+                .andExpect(jsonPath("$.data.tools[?(@.kind == 'READ')].name", hasSize(16)))
+                .andExpect(jsonPath("$.data.tools[?(@.domain == 'pet')].name", hasSize(28)));
+    }
+
+    @Test
+    void 캐릭터_이미지_도구는_파일_응답이고_부위_칸은_쿼리_문자열이다() throws Exception {
+        givenCodes();
+        String t = tool("get_pet_character_image");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".kind").value("READ"))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.method").value("GET"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/pets/{petSn}/character-image"))
+                .andExpect(jsonPath(t + ".params.petSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.part.in").value("query"))
+                .andExpect(jsonPath(t + ".params.part.type").value("string"))
+                .andExpect(jsonPath(t + ".params.part.required").doesNotExist())
+                .andExpect(jsonPath(t + ".params.*", hasSize(2)));
+    }
+
+    @Test
+    void 아이템_이미지_도구는_파일_응답이고_경로_칸만_있다() throws Exception {
+        givenCodes();
+        String t = tool("get_item_image");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".kind").value("READ"))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/items/{itemSn}/image"))
+                .andExpect(jsonPath(t + ".params.itemSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.*", hasSize(1)))
+                .andExpect(jsonPath(tool("list_shop_items") + ".response").doesNotExist());
     }
 
     @Test

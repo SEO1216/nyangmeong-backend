@@ -26,8 +26,23 @@ export type Chain = {
   current: number
 }
 
+/** 앱 안 파일 보기 패널 */
+export type FileView = {
+  path: string
+  label: string
+  /** 처음 연 줄(강조, 가운데로 스크롤) */
+  line: number
+  /** 같이 강조할 짚는 줄 */
+  marks: number[]
+  /** 보여 주는 범위(1부터, 끝 포함) */
+  from: number
+  to: number
+  total: number
+  lines: string[]
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    'nyangmeong-tutor': { chain: Shaped<Chain | null> }
+    'nyangmeong-tutor': { chain: Shaped<Chain | null>; file: Shaped<FileView | null> }
   }
 }

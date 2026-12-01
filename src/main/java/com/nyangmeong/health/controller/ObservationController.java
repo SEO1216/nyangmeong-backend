@@ -87,6 +87,7 @@ public class ObservationController {
     }
 
     @Operation(summary = "관찰 사진")
+    @AiTool(name = "get_observation_photo", domain = "health", kind = AiToolKind.READ)
     @GetMapping("/observation-cycles/{obsrvCyclSn}/photo")
     public ResponseEntity<byte[]> getPhoto(@AuthenticationPrincipal LoginMember me, @PathVariable Long petSn,
             @PathVariable Long obsrvCyclSn) {

@@ -22,7 +22,7 @@
 
 | 큰 기능 | 한 줄 | 시작점 → 거쳐 가는 곳 |
 |---|---|---|
-| 가입·로그인·토큰 | 가입하고 로그인하고, 토큰이 만료되면 다시 받는다 | front/pages/auth/, front/api/ → back/auth/(AuthLoginController, AuthController), back/global/security/ |
+| 가입·로그인·토큰 | 가입하고 로그인하고, 토큰이 만료되면 다시 받는다 | front/pages/auth/, front/api/ → back/auth/(AuthLoginController, AuthController, AI 서버용 InternalAuthController), back/global/security/(filter, jwt, session, captcha, handler) |
 | 회원정보·약관·인증 | 회원정보 수정, 약관 동의, 이메일 인증번호 | front/features/member/ → back/member/(MemberController, TermsController, EmailCertificationController) |
 
 ## 반려동물·마이페이지 (SJM, 픽셀 캐릭터·아이템은 LJS)
@@ -57,7 +57,7 @@
 |---|---|---|
 | 메인 대시보드·바로가기 | 메인 화면 조합, 위젯·바로가기 순서 저장 | front/pages/main/, features/dashboard/ → back/pet/PetShortcutController, back/health/HealthDashboardWidgetController |
 | 알림 (LJS) | 알림함, 알림 설정, 케어 일정 사전 알림(배치·메일) | front/features/notification/ → back/notification/, back/global/batch/ |
-| 플레이스 | 장소 검색과 북마크 | front/pages/place/, features/place/ → back/place/ |
+| 플레이스 | 장소 검색과 북마크 | front/pages/place/, features/place/ → back/place/(PlaceController, PlaceBookmarkController) → back/global/external/(PlaceSearchClient, KakaoPlaceSearchClient) |
 | 공통 기반 (LJS) | 요청 한 번이 지나는 길: axios, 인증 필터, 에러 응답, 파일, 공통 코드 | front/api/ → back/global/(security, config, file, 공통 코드) |
 
 ## 고객센터 (KSJ)

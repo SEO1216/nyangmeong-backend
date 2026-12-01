@@ -10,6 +10,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.nyangmeong.global.aitool.AiTool;
+import com.nyangmeong.global.aitool.AiToolKind;
 import com.nyangmeong.global.error.CustomException;
 import com.nyangmeong.global.error.ErrorCode;
 import com.nyangmeong.global.file.StoredFile;
@@ -33,6 +35,7 @@ public class PetCharacterController {
     private final PixelCharacterService pixelCharacterService;
 
     @Operation(summary = "캐릭터 이미지(part=full 전신, face 얼굴)")
+    @AiTool(name = "get_pet_character_image", domain = "pet", kind = AiToolKind.READ)
     @GetMapping("/character-image")
     public ResponseEntity<byte[]> getCharacterImage(@AuthenticationPrincipal LoginMember me, @PathVariable Long petSn,
             @RequestParam(defaultValue = "full") String part) {

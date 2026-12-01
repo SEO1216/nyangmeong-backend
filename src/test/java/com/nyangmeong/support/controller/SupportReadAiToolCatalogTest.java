@@ -36,7 +36,7 @@ import com.nyangmeong.support.service.NoticeService;
 
 /**
  * [검사 - 고객센터 도메인 AI 도구 목록 추가분]
- * - 사이트 기능 전체 표의 읽기 후보에 붙인 @AiTool이 실리는지 (READ 4)
+ * - 사이트 기능 전체 표의 읽기 후보에 붙인 @AiTool이 실리는지 (READ 5)
  */
 @WebMvcTest(controllers = {AiToolCatalogController.class, InquiryController.class, NoticeController.class})
 @Import({SecurityConfig.class, JwtTokenProvider.class, JwtProperties.class, TokenCookies.class,
@@ -81,7 +81,23 @@ class SupportReadAiToolCatalogTest {
                 .andExpect(jsonPath(tool("list_notices") + ".kind").value("READ"))
                 .andExpect(jsonPath(tool("list_notices") + ".domain").value("support"))
                 .andExpect(jsonPath(tool("get_notice") + ".kind").value("READ"))
-                .andExpect(jsonPath(tool("get_notice") + ".domain").value("support"));
+                .andExpect(jsonPath(tool("get_notice") + ".domain").value("support"))
+                .andExpect(jsonPath(tool("get_inquiry_image") + ".kind").value("READ"))
+                .andExpect(jsonPath(tool("get_inquiry_image") + ".domain").value("support"));
+    }
+
+    @Test
+    void get_inquiry_image_파일_응답과_경로_칸() throws Exception {
+        givenCodes();
+        String t = tool("get_inquiry_image");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.method").value("GET"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/inquiries/{otoInqrySn}/images/{atchFileSn}"))
+                .andExpect(jsonPath(t + ".params.otoInqrySn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.atchFileSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.*", hasSize(2)))
+                .andExpect(jsonPath(tool("get_inquiry") + ".response").doesNotExist());
     }
 
     @Test

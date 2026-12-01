@@ -23,6 +23,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -178,7 +179,20 @@ public class AiToolCatalogService {
         }
         return new ToolDraft(new AiToolResponse(aiTool.name(), aiTool.domain(), aiTool.kind(),
                 new AiToolResponse.Call(httpMethod, path, isMultipart ? MediaType.MULTIPART_FORM_DATA_VALUE : null),
-                params, List.copyOf(rules)), null);
+                params, List.copyOf(rules), responseOf(handlerMethod)), null);
+    }
+
+    /**
+     * 응답 종류 : ResponseEntity<byte[]> 반환이면 파일, 그 밖은 null(JSON)
+     */
+    private static String responseOf(HandlerMethod handlerMethod) {
+        Type returnType = handlerMethod.getReturnType().getGenericParameterType();
+        if (returnType instanceof ParameterizedType parameterized
+                && parameterized.getRawType() == ResponseEntity.class
+                && parameterized.getActualTypeArguments()[0] == byte[].class) {
+            return AiToolResponse.RESPONSE_FILE;
+        }
+        return null;
     }
 
     /**
@@ -515,7 +529,7 @@ public class AiToolCatalogService {
 
     private AiToolResponse withCodes(AiToolResponse tool, Map<String, List<Code>> codesByGroup) {
         return new AiToolResponse(tool.name(), tool.domain(), tool.kind(), tool.call(),
-                withCodes(tool.params(), codesByGroup), tool.rules());
+                withCodes(tool.params(), codesByGroup), tool.rules(), tool.response());
     }
 
     private Map<String, Param> withCodes(Map<String, Param> params, Map<String, List<Code>> codesByGroup) {

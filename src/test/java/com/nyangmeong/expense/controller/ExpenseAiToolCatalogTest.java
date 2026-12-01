@@ -39,7 +39,7 @@ import com.nyangmeong.expense.service.ReceiptService;
 
 /**
  * [검사 - 가계부 도메인 AI 도구 목록]
- * - 실제 가계부 컨트롤러의 @AiTool이 빠짐없이 실리는지 (READ 6 + CARD 3)
+ * - 실제 가계부 컨트롤러의 @AiTool이 빠짐없이 실리는지 (READ 8 + CARD 5)
  */
 @WebMvcTest(controllers = {AiToolCatalogController.class, ExpenseController.class, ReceiptController.class})
 @Import({SecurityConfig.class, JwtTokenProvider.class, JwtProperties.class, TokenCookies.class,
@@ -78,17 +78,31 @@ class ExpenseAiToolCatalogTest {
     }
 
     @Test
-    void 가계부_READ_7개가_빠짐없이_실린다() throws Exception {
+    void 가계부_READ_8개가_빠짐없이_실린다() throws Exception {
         givenCodes();
         mockMvc.perform(get(PATH))
-                .andExpect(jsonPath("$.data.tools.length()").value(12))
+                .andExpect(jsonPath("$.data.tools.length()").value(13))
                 .andExpect(jsonPath("$.data.tools[*].name", containsInAnyOrder("check_expense_duplicates", "delete_expense", "delete_expenses",
                         "delete_expenses_by_condition", "draft_expense", "draft_expense_update",
                         "get_expense_statistics",
-                        "get_expense_total", "get_receipt", "list_expense_months", "list_expense_pets",
+                        "get_expense_total", "get_receipt", "get_receipt_image", "list_expense_months", "list_expense_pets",
                         "list_expenses")))
-                .andExpect(jsonPath("$.data.tools[?(@.kind == 'READ')].name", hasSize(7)))
-                .andExpect(jsonPath("$.data.tools[?(@.domain == 'expense')].name", hasSize(12)));
+                .andExpect(jsonPath("$.data.tools[?(@.kind == 'READ')].name", hasSize(8)))
+                .andExpect(jsonPath("$.data.tools[?(@.domain == 'expense')].name", hasSize(13)));
+    }
+
+    @Test
+    void 영수증_원본_이미지_도구는_파일_응답이고_경로_칸만_있다() throws Exception {
+        givenCodes();
+        String t = tool("get_receipt_image");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".kind").value("READ"))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.method").value("GET"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/receipts/{recptSn}/image"))
+                .andExpect(jsonPath(t + ".params.recptSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.*", hasSize(1)))
+                .andExpect(jsonPath(tool("get_receipt") + ".response").doesNotExist());
     }
 
     @Test

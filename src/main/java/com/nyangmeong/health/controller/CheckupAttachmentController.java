@@ -57,6 +57,7 @@ public class CheckupAttachmentController {
     }
 
     @Operation(summary = "검진기록 첨부 파일")
+    @AiTool(name = "get_checkup_attachment_file", domain = "health", kind = AiToolKind.READ)
     @GetMapping("/{ckupRcdAtchSn}")
     public ResponseEntity<byte[]> getFile(@AuthenticationPrincipal LoginMember me, @PathVariable Long petSn,
             @PathVariable Long ckupRcdAtchSn) {

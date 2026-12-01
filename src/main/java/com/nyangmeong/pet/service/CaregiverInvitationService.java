@@ -44,6 +44,7 @@ import com.nyangmeong.pet.dto.CaregiverInvitationPendingPet;
 import com.nyangmeong.pet.dto.CaregiverInvitationPetSummary;
 import com.nyangmeong.pet.dto.CaregiverInvitationResponse;
 import com.nyangmeong.pet.dto.CaregiverInvitationSummary;
+import com.nyangmeong.pet.dto.ReceivedCaregiverInvitationSummary;
 import com.nyangmeong.pet.mapper.CaregiverInvitationMapper;
 import com.nyangmeong.pet.mapper.PetMapper;
 
@@ -165,6 +166,18 @@ public class CaregiverInvitationService {
         invitations.forEach(invitation -> invitation.setInvtnTrgtEml(
                 fieldCryptoService.decrypt(invitation.getInvtnTrgtEml())));
         return invitations;
+    }
+
+    /**
+     * 내가 받은 초대 목록 조회
+     * - 로그인 계정 이메일 HMAC과 초대 이메일 HMAC이 같은 만료 전 대기중 초대만 (수락·거절할 수 있는 초대)
+     */
+    @Transactional(readOnly = true)
+    public List<ReceivedCaregiverInvitationSummary> searchReceivedInvitations(Long mbrSn) {
+        String myHmac = fieldCryptoService.emailHmac(memberService.getMember(mbrSn).acntEml());
+        return invitationMapper.selectReceivedList(myHmac, InvitationStatus.PENDING.getCode(),
+                InvitationStatus.ACCEPTED.getCode(), InvitationStatus.REJECTED.getCode(),
+                InvitationStatus.EXPIRED.getCode(), LocalDateTime.now());
     }
 
     /**

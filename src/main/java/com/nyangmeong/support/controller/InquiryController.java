@@ -60,6 +60,7 @@ public class InquiryController {
     }
 
     @Operation(summary = "내 1:1 문의 첨부 이미지")
+    @AiTool(name = "get_inquiry_image", domain = "support", kind = AiToolKind.READ)
     @GetMapping("/{otoInqrySn}/images/{atchFileSn}")
     public ResponseEntity<byte[]> getImage(@AuthenticationPrincipal LoginMember me, @PathVariable Long otoInqrySn,
             @PathVariable Long atchFileSn) {

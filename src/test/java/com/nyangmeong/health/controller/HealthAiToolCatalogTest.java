@@ -46,7 +46,7 @@ import com.nyangmeong.health.service.RepeatPreventionService;
 
 /**
  * [검사 - 건강 도메인 AI 도구 목록]
- * - 실제 건강 컨트롤러의 @AiTool이 빠짐없이 실리는지 (READ 14 + CARD 30)
+ * - 실제 건강 컨트롤러의 @AiTool이 빠짐없이 실리는지 (READ 16 + CARD 30)
  * - 반려동물 1마리 일정 목록은 도구가 아님 : 회원 단위 list_my_care_schedules 가 대신 (MyCareScheduleAiToolCatalogTest)
  */
 @WebMvcTest(controllers = {AiToolCatalogController.class, CareScheduleController.class, CareItemController.class,
@@ -103,10 +103,10 @@ class HealthAiToolCatalogTest {
     }
 
     @Test
-    void 건강_READ_14개와_CARD_30개가_빠짐없이_실린다() throws Exception {
+    void 건강_READ_16개와_CARD_30개가_빠짐없이_실린다() throws Exception {
         givenCodes();
         mockMvc.perform(get(PATH))
-                .andExpect(jsonPath("$.data.tools.length()").value(44))
+                .andExpect(jsonPath("$.data.tools.length()").value(46))
                 .andExpect(jsonPath("$.data.tools[*].name", containsInAnyOrder("cancel_care_completion",
                         "cancel_last_dose", "draft_checkup", "draft_etc_inspection", "draft_prescription",
                         "draft_repeat_prevention", "end_observation_item",
@@ -119,11 +119,11 @@ class HealthAiToolCatalogTest {
                         "draft_care_item_update", "draft_daily_health_record", "draft_inspection_values",
                         "draft_observation_cycle", "draft_observation_item",
                         "draft_schedule", "draft_schedule_update",
-                        "get_care_mission_progress", "get_checkup", "get_health_indicators", "list_care_completions",
+                        "get_care_mission_progress", "get_checkup", "get_checkup_attachment_file", "get_health_indicators", "get_observation_photo", "list_care_completions",
                         "list_care_items", "list_checkup_attachments", "list_checkups", "list_daily_health_records",
                         "list_etc_inspections", "list_inspection_values", "list_observation_cycles",
                         "list_observation_items", "list_prescriptions", "list_repeat_preventions")))
-                .andExpect(jsonPath("$.data.tools[?(@.kind == 'READ')].name", hasSize(14)));
+                .andExpect(jsonPath("$.data.tools[?(@.kind == 'READ')].name", hasSize(16)));
     }
 
     @Test
@@ -215,5 +215,34 @@ class HealthAiToolCatalogTest {
                 .andExpect(jsonPath(t + ".params.obsrvSz.type").value("decimal"))
                 .andExpect(jsonPath(t + ".params.obsrvSz.scale").value(2))
                 .andExpect(jsonPath(t + ".params.memoCn.maxLength").value(200));
+    }
+
+    @Test
+    void 관찰_사진_도구는_파일_응답이고_경로_칸만_있다() throws Exception {
+        givenCodes();
+        String t = tool("get_observation_photo");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".kind").value("READ"))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.method").value("GET"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/pets/{petSn}/observation-cycles/{obsrvCyclSn}/photo"))
+                .andExpect(jsonPath(t + ".params.petSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.obsrvCyclSn.in").value("path"))                .andExpect(jsonPath(tool("list_observation_cycles") + ".response").doesNotExist());
+    }
+
+    @Test
+    void 검진기록_첨부_파일_도구는_파일_응답이고_경로_칸만_있다() throws Exception {
+        givenCodes();
+        String t = tool("get_checkup_attachment_file");
+        mockMvc.perform(get(PATH))
+                .andExpect(jsonPath(t + ".kind").value("READ"))
+                .andExpect(jsonPath(t + ".domain").value("health"))
+                .andExpect(jsonPath(t + ".response").value("file"))
+                .andExpect(jsonPath(t + ".call.method").value("GET"))
+                .andExpect(jsonPath(t + ".call.path").value("/api/pets/{petSn}/checkup-attachments/{ckupRcdAtchSn}"))
+                .andExpect(jsonPath(t + ".params.petSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.ckupRcdAtchSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.*", hasSize(2)))
+                .andExpect(jsonPath(tool("list_checkup_attachments") + ".response").doesNotExist());
     }
 }

@@ -1,0 +1,13 @@
+# nyangmeong-tutor
+
+냥멍케어 팀용 코드 튜터입니다. AI가 짠 우리 코드를 다시 파악하려고 만들었습니다. `/tutor`를 실행하고 도메인별 큰 기능을 고르면, 실제 코드 줄을 잘라 만든 박스를 호출 순서대로 이은 "코드 체인"이 옆 패널에 뜹니다. 박스를 하나씩 읽고 줄 찾기 퀴즈로 확인합니다. 코드는 고치지 않습니다.
+
+- 스킬: `skills/tutor/SKILL.md`, 기능 지도: `skills/tutor/references/feature-map.md`
+- 패널(mod): `hooks/register.tsx`. 도구 `tutor_chain`, `tutor_focus`와 명령 `/tutor-panel`(패널 다시 열기)을 등록합니다.
+- 설치: 세 저장소의 `.claude/settings.json`은 켜기만 하고 내려받지 않습니다. 쓰려는 저장소(frontend, backend, ai)마다 한 번 설치합니다.
+  - VS Code: `/plugins` → Marketplaces 탭에서 `nyangmeong-backend` 새로 고침 → Plugins 탭에서 `nyangmeong-tutor` Install → "Install for this project"
+  - Claude 데스크톱 앱: 입력창 옆 + → Plugins → 마켓플레이스가 없으면 Add marketplace에 `kkori-lab/nyangmeong-backend` → Add plugin에서 `nyangmeong-tutor`
+  - 터미널: `claude plugin marketplace update nyangmeong-backend` 후 `claude plugin install nyangmeong-tutor@nyangmeong-backend --scope project`
+- 실행: `/nyangmeong-tutor:tutor` (기능 이름을 붙이면 메뉴 없이 시작: `/nyangmeong-tutor:tutor 화면 이동 안내`). 패널을 닫았으면 `/tutor-panel`.
+- 업데이트: `/nyangmeong-tutor:tutor`를 실행할 때마다 backend develop의 튜터와 설치본을 비교해 다르면 자동으로 최신화하고 최신 스킬로 진행합니다. 패널 화면(hooks)이 바뀐 경우에는 `/reload-plugins`를 한 번 실행해야 새 패널이 적용됩니다. 고쳐서 올릴 때는 `.claude-plugin/plugin.json`의 version도 올립니다.
+- 세 저장소가 같은 상위 폴더에 나란히 있어야 프론트 → 백엔드 → DB 체인이 이어집니다.

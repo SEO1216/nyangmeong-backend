@@ -20,6 +20,7 @@ description: 냥멍케어 코드 튜터. AI가 짠 우리 코드를 다시 파�
 
 > 튜터 패널(nyangmeong-tutor mod)이 켜져 있지 않습니다. 저장소 설정만으로는 설치되지 않아서 클론마다 한 번 설치해야 합니다.
 > - VS Code: `/plugins` → **Marketplaces** 탭에서 `nyangmeong-backend` 새로 고침 → **Plugins** 탭에서 `nyangmeong-tutor` **Install** → "Install for this project"
+> - Claude 데스크톱 앱: 입력창 옆 **+** → **Plugins** → 마켓플레이스가 없으면 **Add marketplace**에 `kkori-lab/nyangmeong-backend` → **Add plugin**에서 `nyangmeong-tutor`
 > - 터미널: `claude plugin marketplace update nyangmeong-backend` 후 `claude plugin install nyangmeong-tutor@nyangmeong-backend --scope project`
 >
 > 설치한 뒤 새 대화에서 `/nyangmeong-tutor:tutor` 를 다시 실행하세요.

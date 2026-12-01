@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Chain, ChainBox, ChainLine, Lane } from '../types'
+import type { Chain, ChainBox, ChainLine, FileView, Lane } from '../types'
 
 const PANE = 'nyangmeong-tutor'
 const TITLE = '튜터 · 코드 체인'
@@ -9,6 +9,9 @@ const MAX_LINES = 14
 const chain = atom({ plugin: 'nyangmeong-tutor', key: 'chain' } as const, null, {
   shape: 'chain-1',
 })
+
+const FILE_STEP = 80
+const fileView = atom({ plugin: 'nyangmeong-tutor', key: 'file' } as const, null, { shape: 'file-1' })
 
 const LANE_NAME: Record<Lane, string> = { front: '프론트', ai: 'AI 서버', back: '백엔드', db: 'DB' }
 const LANE_COLOR: Record<Lane, string> = { front: 'cyan', ai: 'magenta', back: 'green', db: 'yellow' }
@@ -129,6 +132,45 @@ async function openInEditor($: any, path: string, line: number): Promise<boolean
     }
   }
   return false
+}
+
+/** 박스의 파일을 패널 아래쪽에 연다: 그 줄 앞뒤만 읽어 두고 "더 보기"로 넓힌다 */
+async function openFileView($: any, b: ChainBox) {
+  const all = await readLines($, b.path)
+  const line = b.openLine
+  const marks = b.lines.flatMap(l => ('gap' in l || !l.isMarked ? [] : [l.n]))
+  const from = Math.max(1, line - 30)
+  const to = Math.min(all.length, line + 50)
+  const view: FileView = { path: b.path, label: b.label, line, marks, from, to, total: all.length, lines: all.slice(from - 1, to) }
+  await update($, fileView, () => view)
+  try {
+    await $.ui.scroll({ in: PANE, to: { key: 'tutor-file-target' }, block: 'center' })
+  } catch {
+    /* 아직 안 그려졌으면 그대로 */
+  }
+}
+
+/** 박스를 옮긴다. 파일이 열려 있으면 파일도 그 박스의 파일로 따라간다 */
+async function focusBox($: any, index: number): Promise<Chain | null> {
+  let moved: Chain | null = null
+  await update($, chain, old => {
+    if (!old) return old
+    moved = { ...old, current: Math.max(0, Math.min(index, old.boxes.length - 1)) }
+    return moved
+  })
+  const c = moved as Chain | null
+  const box = c ? c.boxes[c.current] : undefined
+  if (box && (await read($, fileView))) await openFileView($, box)
+  return c
+}
+
+async function growFileView($: any, dir: 'up' | 'down') {
+  const v = await read($, fileView)
+  if (!v) return
+  const all = await readLines($, v.path)
+  const from = dir === 'up' ? Math.max(1, v.from - FILE_STEP) : v.from
+  const to = dir === 'down' ? Math.min(all.length, v.to + FILE_STEP) : Math.min(all.length, v.to)
+  await update($, fileView, () => ({ ...v, from, to, total: all.length, lines: all.slice(from - 1, to) }))
 }
 
 /** 모델에게 돌려줄 글자 그림: 채팅에도 같은 체인을 남긴다 */
@@ -261,6 +303,7 @@ export const register: Register = on => {
     const boxes = await Promise.all(input.boxes.map(b => buildBox($, b)))
     const next: Chain = { feature: input.feature, boxes, current: 0 }
     await update($, chain, () => next)
+    await update($, fileView, () => null)
     const opened = await openPane($)
     const placed = (opened as any)?.isPlaced ? '패널에 그림' : '패널이 아직 자리를 잡지 못함(/tutor-panel 로 열 수 있음)'
     return { result: `${placed}\n\n${asText(next)}` }
@@ -271,7 +314,7 @@ export const register: Register = on => {
     const c = await read($, chain)
     if (!c) return { deny: '먼저 tutor_chain 으로 체인을 그려야 합니다.' }
     const current = Math.max(0, Math.min(index, c.boxes.length - 1))
-    await update($, chain, old => (old ? { ...old, current } : old))
+    await focusBox($, current)
     return { result: `박스 ${current + 1}/${c.boxes.length} 강조: ${c.boxes[current]?.title ?? ''}` }
   }).catch(() => ({ deny: '박스를 강조하지 못했습니다.' }))
 
@@ -286,61 +329,107 @@ export const register: Register = on => {
         </Box>
       )
     }
+    const v = await read($, fileView)
     const width = Math.max(30, (e.props as any).bodyColumns ?? 60)
     const cut = (s: string, room: number) => (s.length > room ? s.slice(0, Math.max(1, room - 1)) + '…' : s)
-    const move = (to: number) => update($, chain, old => (old ? { ...old, current: Math.max(0, Math.min(to, old.boxes.length - 1)) } : old))
 
+    const drawBox = (b: ChainBox, i: number) => {
+      const isNow = i === c.current
+      return (
+        <Box flexDirection="column" key={`box-${i}`}>
+          <Box flexDirection="column" borderStyle="round" borderColor={isNow ? LANE_COLOR[b.lane] : 'gray'} paddingX={1}>
+            <Box flexDirection="row" justifyContent="space-between">
+              <Text bold={isNow} color={LANE_COLOR[b.lane]}>
+                {cut(`${NUM[i] ?? i + 1} ${b.title} · ${LANE_NAME[b.lane]}`, width - 14)}
+              </Text>
+              {v ? null : (
+                <Button
+                  key={`open-${i}`}
+                  onPress={async press => {
+                    if (press.surface === 'vscode' && (await openInEditor($, b.path, b.openLine))) return
+                    await focusBox($, i)
+                    await openFileView($, b)
+                  }}
+                >
+                  {`↗ 열기 ${b.openLine}`}
+                </Button>
+              )}
+            </Box>
+            {wrapCells(b.label, width - 4).map(part => <Text dimColor>{part}</Text>)}
+            {b.error ? <Text color="red">{cut(`파일을 못 읽음: ${b.error}`, width - 4)}</Text> : null}
+            {b.lines.flatMap(l => {
+              if ('gap' in l) return [<Text dimColor>   …</Text>]
+              const head = `${l.isMarked ? '▶' : ' '}${String(l.n).padStart(4)} `
+              return wrapCells(l.text, Math.max(10, width - 4 - head.length)).map((part, k) => (
+                <Text bold={l.isMarked} color={l.isMarked ? 'yellow' : undefined} dimColor={!isNow && !l.isMarked}>
+                  {(k === 0 ? head : ' '.repeat(head.length)) + part}
+                </Text>
+              ))
+            })}
+          </Box>
+          {!v && b.arrow ? wrapCells(`   ↓ ${b.arrow}`, width).map(part => <Text color="gray">{part}</Text>) : null}
+        </Box>
+      )
+    }
+
+    const drawFile = (f: FileView) => {
+      const marks = new Set(f.marks)
+      const pad = String(f.to).length
+      return (
+        <Box flexDirection="column">
+          <Text> </Text>
+          <Text wrap="clip">{'─'.repeat(width * 2)}</Text>
+          <Box flexDirection="row" justifyContent="space-between">
+            <Text bold>{cut(`📄 소스 · ${f.label.split('/').pop() ?? f.label}`, width - 12)}</Text>
+            <Button key="tutor-file-close" hotkey="x" onPress={() => update($, fileView, () => null)}>
+              ✕ 닫기
+            </Button>
+          </Box>
+          <Text dimColor>{`${f.from}~${f.to}줄 / 전체 ${f.total}줄 · 읽기 전용`}</Text>
+          {f.from > 1 ? (
+            <Button key="tutor-file-up" onPress={() => growFileView($, 'up')}>{`▲ 위로 ${Math.min(FILE_STEP, f.from - 1)}줄 더`}</Button>
+          ) : null}
+          {f.lines.map((text, k) => {
+            const n = f.from + k
+            const isTarget = n === f.line
+            const isMarked = isTarget || marks.has(n)
+            const head = `${isMarked ? '▶' : ' '}${String(n).padStart(pad)} `
+            const rows = wrapCells(text.replace(/\t/g, '  '), Math.max(10, width - head.length)).map((part, j) => (
+              <Text bold={isMarked} color={isMarked ? 'yellow' : undefined}>
+                {(j === 0 ? head : ' '.repeat(head.length)) + part}
+              </Text>
+            ))
+            return isTarget ? (
+              <Box key="tutor-file-target" flexDirection="column">
+                {rows}
+              </Box>
+            ) : (
+              rows
+            )
+          })}
+          {f.to < f.total ? (
+            <Button key="tutor-file-down" onPress={() => growFileView($, 'down')}>{`▼ 아래로 ${Math.min(FILE_STEP, f.total - f.to)}줄 더`}</Button>
+          ) : null}
+          <Button key="tutor-file-close-bottom" onPress={() => update($, fileView, () => null)}>
+            ✕ 소스 닫고 흐름도로
+          </Button>
+        </Box>
+      )
+    }
+
+    const now = c.boxes[c.current]
     return (
       <Box flexDirection="column">
         <Text bold>{cut(c.feature, width)}</Text>
         <Text dimColor>
           단계 {c.current + 1}/{c.boxes.length} · {c.boxes.map((_, i) => (i < c.current ? '✔' : i === c.current ? '●' : '○')).join(' ')}
         </Text>
-        {c.boxes.map((b, i) => {
-          const isNow = i === c.current
-          return (
-            <Box flexDirection="column" key={String(i)}>
-              <Box
-                flexDirection="column"
-                borderStyle="round"
-                borderColor={isNow ? LANE_COLOR[b.lane] : 'gray'}
-                paddingX={1}
-              >
-                <Box flexDirection="row" justifyContent="space-between">
-                  <Text bold={isNow} color={LANE_COLOR[b.lane]}>
-                    {cut(`${NUM[i] ?? i + 1} ${b.title} · ${LANE_NAME[b.lane]}`, width - 14)}
-                  </Text>
-                  <Button
-                    key={`open-${i}`}
-                    onPress={async () => {
-                      const ok = await openInEditor($, b.path, b.openLine)
-                      $.ui.toast(ok ? `VS Code에서 열었어요: ${b.label}:${b.openLine}` : 'VS Code(code 명령)를 찾지 못했어요')
-                    }}
-                  >
-                    {`↗ 열기 ${b.openLine}`}
-                  </Button>
-                </Box>
-                {wrapCells(b.label, width - 4).map(part => <Text dimColor>{part}</Text>)}
-                {b.error ? <Text color="red">{cut(`파일을 못 읽음: ${b.error}`, width - 4)}</Text> : null}
-                {b.lines.flatMap(l => {
-                  if ('gap' in l) return [<Text dimColor>   …</Text>]
-                  const head = `${l.isMarked ? '▶' : ' '}${String(l.n).padStart(4)} `
-                  const parts = wrapCells(l.text, Math.max(10, width - 4 - head.length))
-                  return parts.map((part, k) => (
-                    <Text bold={l.isMarked} color={l.isMarked ? 'yellow' : undefined} dimColor={!isNow && !l.isMarked}>
-                      {(k === 0 ? head : ' '.repeat(head.length)) + part}
-                    </Text>
-                  ))
-                })}
-              </Box>
-              {b.arrow ? wrapCells(`   ↓ ${b.arrow}`, width).map(part => <Text color="gray">{part}</Text>) : null}
-            </Box>
-          )
-        })}
+        {v && now ? drawBox(now, c.current) : c.boxes.map((b, i) => drawBox(b, i))}
         <Box flexDirection="row" gap={1}>
-          <Button hotkey="p" onPress={() => move(c.current - 1)}>◀ 이전</Button>
-          <Button hotkey="n" onPress={() => move(c.current + 1)}>다음 ▶</Button>
+          <Button key="tutor-prev" hotkey="p" onPress={() => focusBox($, c.current - 1)}>◀ 이전</Button>
+          <Button key="tutor-next" hotkey="n" onPress={() => focusBox($, c.current + 1)}>다음 ▶</Button>
         </Box>
+        {v ? drawFile(v) : null}
       </Box>
     )
   })

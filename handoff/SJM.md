@@ -1,16 +1,22 @@
 # SJM 핸드오프
 
 ## 지금 하는 것
-SCR-MYP-003 강아지 털색 검증에서 얼룩(PETC0011) 빼기 (FN-MYP-003-03) — 끝 (승인 2026-11-26 11:34, 시작 2026-11-26, 검증 통과·사람 확인 2026-11-26)
-- 바꿀 파일: `pet/domain/PetColor.java` — `RETIRED`(PETC0011) 집합을 두고 `fits()`가 종과 관계없이 거절. 상수는 `DOG_ONLY`에서 옮겨 남기고 지우지 않음. 조회·표시는 `fits()`를 안 거쳐 그대로
-- 바꿀 파일: `src/test/.../PetServiceTest.java` — 강아지·고양이 등록, 수정에서 PETC0011 거절, 다른 털색 통과 테스트. 기존 `DOG_ONLY_COLOR` 상수는 PETC0010(블랙탄)으로 바꿈
-- 거절 응답은 지금과 같은 `INVALID_INPUT_VALUE`(필드 `colrCd`). DB·공통코드는 안 건드림
-- 완료 조건: 명령: `./gradlew build -q` 종료 코드 0. 화면: PETC0011로 강아지·고양이 등록·수정 400, 기존 PETC0011 반려동물 조회 이름 "얼룩", 다른 털색 등록·수정 정상
-- 주의: `updatePet`도 `checkPet`을 거치므로 PETC0011로 저장된 반려동물(3건)은 털색을 바꾸지 않고 다른 항목만 고쳐도 400이 난다. 털색을 다른 색으로 바꾸면 통과
+SCR-MYP-005 초대 수락 화면에서 받는 사람에게 초대 반려동물 캐릭터 얼굴(아이템 없음) 보이기 (FN-MYP-005-05) — 끝 (승인 2026-12-02 10:43, 시작 2026-12-02, 검증 통과 2회차·사람 확인 2026-12-02)
+- API: `GET /pets/{petSn}/character-image?part=face` (캐릭터 이미지 조회, 담당 LJS). 경로·요청·응답 DTO는 그대로(바이너리 이미지), 권한 규칙만 바뀐다 → `docs/api/pet.md`(또는 캐릭터 API 행)의 설명에 "받는 사람 허용"을 같은 PR에서 적는다
+- 바꿀 파일: `pet/mapper/CaregiverInvitationMapper.java`·`mapper/pet/CaregiverInvitationMapper.xml` — `selectInvitationsByTargetPet(petSn)`: 그 반려동물이 대상(`INVTN_TRGT_PET.DEL_YN='N'`)인 초대 중 `JNT_BRUP_INVTN.DEL_YN='N'`인 것을 `JntBrupInvtn`으로 돌려준다
+- 바꿀 파일: `pet/service/CaregiverInvitationService.java` — `isPendingInvitationRecipient(mbrSn, petSn)`(트랜잭션 읽기): 위 목록 중 `effectiveStatus == PENDING`이고 `isInvitedMember`가 true인 초대가 하나라도 있으면 true. 만료·이메일 비교는 기존 private 메서드를 그대로 써서 `getInvitation()`과 기준이 같다
+- 바꿀 파일: `pet/service/PixelCharacterService.java` — `getCharacterImage`: 양육자면 기존 그대로. 양육자가 아니면 `part=FACE`이고 `isPendingInvitationRecipient`일 때만 `recipientFaceImage(petSn)`, 아니면 기존 거절(`checkCaregiver` 예외). 양육자 판정은 예외를 잡아 분기하지 않고 `petAuthorizer.searchCaregiverPetSns(mbrSn, List.of(petSn))`가 비어 있지 않은지로 한다(`PetAuthorizer`는 `global`이라 고치지 않는다). 받는 사람 허용이 아니면 `checkCaregiver`를 불러 지금과 같은 예외를 낸다
+- `recipientFaceImage`: 캐릭터가 있고 오류 확인 중이 아니면 `selectCurrentPhoto`(NOW_INDCT_YN='Y', DEL_YN='N')의 파일을 불러 `CharacterSpec.cropFace`로 자른다. 착용 이미지(`WEAR_IMG_FILE_SN`)는 쓰지 않는다. 사진이 없거나 오류 확인 중이면 종별 기본 캐릭터 얼굴(`currentImage()`와 같은 대체)
+- 의존: `PixelCharacterService`(pet) → `CaregiverInvitationService`(pet)는 같은 도메인이고 `CaregiverInvitationService`는 `PixelCharacterService`를 쓰지 않아 순환 없음
+- 바꿀 파일: `src/test/.../PixelCharacterServiceTest.java`, `PetCharacterControllerTest.java`, `CaregiverInvitationServiceTest.java` — 받는 사람 face 허용(아이템 장착해도 `selectCurrentPhoto` 사용·`wearImgFileSn` 미사용), 캐릭터 없음·오류 확인 중이면 기본 얼굴, part=full 거절, 초대에 없는 반려동물·수락·거절·취소·만료·삭제된 초대·삭제된 대상 거절, 이메일 불일치 거절, 양육자 기존 동작 불변
+- 다른 캐릭터 API 권한은 건드리지 않는다
+- 완료 조건: 명령: `./gradlew build -q` 종료 코드 0. 화면: 받는 사람 계정으로 대기 중 초대의 반려동물 `part=face` 200(아이템 장착 캐릭터도 아이템 없는 얼굴, 캐릭터 미생성이면 종별 기본 얼굴), `part=full`·초대에 없는 반려동물·수락·거절·취소·만료 초대의 반려동물은 거절, 양육자 조회는 기존과 동일
+- 프론트 연결: 변경 없음(`PetFace`가 이미 이 경로를 부른다)
 새 의존성: 없음
-- 사람 결정 2026-11-26: API 직접 확인 생략(단위 테스트로 대체). `PetServiceTest`가 등록·수정 거절과 다른 털색 통과를 덮고, 공통코드 PETC0011이 이미 `USE_YN='N'`이라 위험이 낮다. 검증 에이전트 권한은 주지 않음. 검증 1회차 `실패`는 이 확인 못 함 때문이다(빌드 종료 코드 0, 코드 결함 없음)
+- 사람 결정 2026-12-02: 받는 사람 계정(user0094)으로 초대 수락 화면(/mypage/invitations/281)에서 산이 얼굴이 실제 캐릭터로 표시됨(`part=face` 200)을 사람이 확인했다. 아이템 장착 캐릭터는 로컬에 아이템 이미지·캐릭터 파일이 없어 만들 수 없어서, "아이템 없는 얼굴"은 단위 테스트(`selectCurrentPhoto` 사용, `wearImgFileSn` 미사용)로 갈음한다. `part=full`·초대 밖 반려동물·다른 이메일·거절·취소 초대의 403도 단위 테스트로 갈음한다. 삭제된 초대·삭제된 대상을 거르는 SQL 조건(`DEL_YN='N'`)은 미확인으로 남긴다
 
 ## 다음에 할 것
+- 캐릭터 이미지 조회 API(LJS 담당)의 권한 변경은 LJS에게 이미 알렸다(2026-12-02). 삭제된 초대·대상을 거르는 SQL 조건(`DEL_YN='N'`)은 단위 테스트로 덮이지 않아 미확인
 - 관리자 케어미션 수정(FN-ADM-071-02): `cmpnPnt`는 출제 배점에 안 쓰이게 된다. 수정 화면·API에서 뺄지 정한다. 관리자 화면(CareMissionTable)에 아직 표시·수정됨, LJS 몫
 - 받은 초대 목록 API를 만들 때: 취소·삭제된 초대는 넣지 않는다(대기 중만)
 - 로컬 설정(SJM): `application.properties` permit-all-paths의 `/api/files/public/**`는 PR #234 병합 뒤 develop을 합칠 때 다시 지운다(git에 올라가지 않음)

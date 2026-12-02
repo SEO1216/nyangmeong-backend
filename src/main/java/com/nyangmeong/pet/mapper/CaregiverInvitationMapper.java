@@ -27,6 +27,11 @@ public interface CaregiverInvitationMapper {
     JntBrupInvtn selectInvitation(@Param("jntBrupInvtnSn") Long jntBrupInvtnSn);
 
     /**
+     * 반려동물이 대상인 초대 조회 (삭제 안 된 초대·대상만)
+     */
+    List<JntBrupInvtn> selectInvitationsByTargetPet(@Param("petSn") Long petSn);
+
+    /**
      * 내가 보낸 초대 목록 조회
      */
     List<CaregiverInvitationSummary> selectSentList(@Param("sndrMbrSn") Long sndrMbrSn,

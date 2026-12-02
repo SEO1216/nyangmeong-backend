@@ -364,6 +364,35 @@ class CaregiverInvitationServiceTest {
     }
 
     @Test
+    void 대기_중_초대의_받는_사람은_그_반려동물의_받는_사람이다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_A)).thenReturn(List.of(invitation(PENDING, 3)));
+
+        assertThat(service.isPendingInvitationRecipient(RECEIVER, PET_A)).isTrue();
+    }
+
+    @Test
+    void 이메일이_다른_계정은_받는_사람이_아니다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_A)).thenReturn(List.of(invitation(PENDING, 3)));
+
+        assertThat(service.isPendingInvitationRecipient(OTHER, PET_A)).isFalse();
+    }
+
+    @Test
+    void 수락_거절_취소_만료된_초대는_받는_사람으로_보지_않는다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_A)).thenReturn(List.of(invitation(ACCEPTED, 3),
+                invitation(REJECTED, 3), invitation(CANCELED, 3), invitation(PENDING, -1)));
+
+        assertThat(service.isPendingInvitationRecipient(RECEIVER, PET_A)).isFalse();
+    }
+
+    @Test
+    void 초대에_없는_반려동물이면_받는_사람이_아니다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_B)).thenReturn(List.of());
+
+        assertThat(service.isPendingInvitationRecipient(RECEIVER, PET_B)).isFalse();
+    }
+
+    @Test
     void 다른_계정은_가린_이메일만_보고_반려동물과_초대한_사람은_못_본다() {
         when(invitationMapper.selectInvitation(INVITATION)).thenReturn(invitation(PENDING, 3));
 

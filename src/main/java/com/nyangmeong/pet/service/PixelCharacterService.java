@@ -61,6 +61,7 @@ public class PixelCharacterService {
     private final PetAuthorizer petAuthorizer;
     private final FileStore fileStore;
     private final EventPublisher eventPublisher;
+    private final CaregiverInvitationService caregiverInvitationService;
 
     /**
      * 양육 반려동물별 캐릭터 목록 조회
@@ -182,6 +183,13 @@ public class PixelCharacterService {
      */
     @Transactional(readOnly = true)
     public StoredFile getCharacterImage(Long mbrSn, Long petSn, CharacterImagePart part) {
+        /** 양육자가 아닌 초대 받는 사람에게는 얼굴만 (착용 이미지 없이) */
+        if (part == CharacterImagePart.FACE && petAuthorizer.searchCaregiverPetSns(mbrSn, List.of(petSn)).isEmpty()
+                && caregiverInvitationService.isPendingInvitationRecipient(mbrSn, petSn)) {
+            StoredFile image = recipientImage(petSn);
+            return new StoredFile(CharacterSpec.cropFace(image.content()), FileExtension.PNG.getContentType(),
+                    image.orgnlFileNm());
+        }
         petAuthorizer.checkCaregiver(mbrSn, petSn);
         StoredFile image = currentImage(petSn);
         if (part == CharacterImagePart.FACE) {
@@ -363,6 +371,21 @@ public class PixelCharacterService {
             if (character.getWearImgFileSn() != null) {
                 return fileStore.load(character.getWearImgFileSn());
             }
+            CharacterPhoto current = pixelCharacterMapper.selectCurrentPhoto(character.getPixelCharSn());
+            if (current != null) {
+                return fileStore.load(current.getAtchFileSn());
+            }
+        }
+        PetProfileSummary pet = pixelCharacterMapper.selectPetProfile(petSn);
+        return defaultImage(CharacterDefaultImage.from(pet != null ? pet.getPetSeCd() : null));
+    }
+
+    /**
+     * 초대 받는 사람에게 주는 이미지 : 착용 이미지는 쓰지 않고 생성 결과 사진, 없으면 종별 기본 캐릭터
+     */
+    private StoredFile recipientImage(Long petSn) {
+        PixelCharacter character = pixelCharacterMapper.selectByPetSn(petSn);
+        if (character != null && !character.isUnderReview()) {
             CharacterPhoto current = pixelCharacterMapper.selectCurrentPhoto(character.getPixelCharSn());
             if (current != null) {
                 return fileStore.load(current.getAtchFileSn());

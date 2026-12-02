@@ -1,19 +1,22 @@
 # SJM 핸드오프
 
 ## 지금 하는 것
-SCR-MYP-005 초대 수락 화면에서 받는 사람에게 초대 반려동물 캐릭터 얼굴(아이템 없음) 보이기 (FN-MYP-005-05) — 끝 (승인 2026-12-02 10:43, 시작 2026-12-02, 검증 통과 2회차·사람 확인 2026-12-02)
-- API: `GET /pets/{petSn}/character-image?part=face` (캐릭터 이미지 조회, 담당 LJS). 경로·요청·응답 DTO는 그대로(바이너리 이미지), 권한 규칙만 바뀐다 → `docs/api/pet.md`(또는 캐릭터 API 행)의 설명에 "받는 사람 허용"을 같은 PR에서 적는다
-- 바꿀 파일: `pet/mapper/CaregiverInvitationMapper.java`·`mapper/pet/CaregiverInvitationMapper.xml` — `selectInvitationsByTargetPet(petSn)`: 그 반려동물이 대상(`INVTN_TRGT_PET.DEL_YN='N'`)인 초대 중 `JNT_BRUP_INVTN.DEL_YN='N'`인 것을 `JntBrupInvtn`으로 돌려준다
-- 바꿀 파일: `pet/service/CaregiverInvitationService.java` — `isPendingInvitationRecipient(mbrSn, petSn)`(트랜잭션 읽기): 위 목록 중 `effectiveStatus == PENDING`이고 `isInvitedMember`가 true인 초대가 하나라도 있으면 true. 만료·이메일 비교는 기존 private 메서드를 그대로 써서 `getInvitation()`과 기준이 같다
-- 바꿀 파일: `pet/service/PixelCharacterService.java` — `getCharacterImage`: 양육자면 기존 그대로. 양육자가 아니면 `part=FACE`이고 `isPendingInvitationRecipient`일 때만 `recipientFaceImage(petSn)`, 아니면 기존 거절(`checkCaregiver` 예외). 양육자 판정은 예외를 잡아 분기하지 않고 `petAuthorizer.searchCaregiverPetSns(mbrSn, List.of(petSn))`가 비어 있지 않은지로 한다(`PetAuthorizer`는 `global`이라 고치지 않는다). 받는 사람 허용이 아니면 `checkCaregiver`를 불러 지금과 같은 예외를 낸다
-- `recipientFaceImage`: 캐릭터가 있고 오류 확인 중이 아니면 `selectCurrentPhoto`(NOW_INDCT_YN='Y', DEL_YN='N')의 파일을 불러 `CharacterSpec.cropFace`로 자른다. 착용 이미지(`WEAR_IMG_FILE_SN`)는 쓰지 않는다. 사진이 없거나 오류 확인 중이면 종별 기본 캐릭터 얼굴(`currentImage()`와 같은 대체)
-- 의존: `PixelCharacterService`(pet) → `CaregiverInvitationService`(pet)는 같은 도메인이고 `CaregiverInvitationService`는 `PixelCharacterService`를 쓰지 않아 순환 없음
-- 바꿀 파일: `src/test/.../PixelCharacterServiceTest.java`, `PetCharacterControllerTest.java`, `CaregiverInvitationServiceTest.java` — 받는 사람 face 허용(아이템 장착해도 `selectCurrentPhoto` 사용·`wearImgFileSn` 미사용), 캐릭터 없음·오류 확인 중이면 기본 얼굴, part=full 거절, 초대에 없는 반려동물·수락·거절·취소·만료·삭제된 초대·삭제된 대상 거절, 이메일 불일치 거절, 양육자 기존 동작 불변
-- 다른 캐릭터 API 권한은 건드리지 않는다
-- 완료 조건: 명령: `./gradlew build -q` 종료 코드 0. 화면: 받는 사람 계정으로 대기 중 초대의 반려동물 `part=face` 200(아이템 장착 캐릭터도 아이템 없는 얼굴, 캐릭터 미생성이면 종별 기본 얼굴), `part=full`·초대에 없는 반려동물·수락·거절·취소·만료 초대의 반려동물은 거절, 양육자 조회는 기존과 동일
-- 프론트 연결: 변경 없음(`PetFace`가 이미 이 경로를 부른다)
+SCR-MYP-005 보낸 공동양육 초대를 취소하면 받은 사람의 초대 인앱 알림 숨기기 (FN-MYP-005-03) — 끝 (승인 2026-12-02 11:32, 시작 2026-12-02 11:00)
+- API: `POST /caregiver-invitations/{jntBrupInvtnSn}/cancel` (SJM). 경로·요청·응답 DTO는 그대로. 설명에 "받는 사람의 초대 인앱 알림은 숨긴다(읽음 여부 무관). 메일은 회수하지 않는다"를 덧붙인다 → `docs/api/pet.md`를 같은 PR에서 고친다
+- **초안과 다르게 정한 것(의존 방향)**: `CaregiverInvitationService`(pet, 1층)가 `NotificationService`(notification, 2층)를 직접 부르면 낮은 층이 높은 층을 부르게 되어 `ArchitectureTest`가 실패한다. 그래서 알림 서비스를 부르지 않고 이벤트를 발행한다(초안 3번을 아래로 바꾼다)
+- 바꿀 파일: `global/notification/NotificationHideEvent.java`(새 record: `mbrSn`, `mvmnPath`, null 불가) · `global/notification/EventPublisher.java` — `publish(NotificationHideEvent)` 추가(기존 오버로드와 같이 트랜잭션 검사)
+- 바꿀 파일: `notification/mapper/NotificationMapper.java` · `mapper/notification/NotificationMapper.xml` — `updateHideByMvmnPath(mbrSn, mvmnPath)`: `MBR_SN`·`MVMN_PATH`가 같고 `AUTO_HIDE_DT > NOW()`인 알림의 `AUTO_HIDE_DT`·`MDFCN_DT`를 `NOW()`로 바꾼다(`PRSL_DT` 조건 없음). `updateReadByMvmnPath`와 같은 모양·주석. 기존 쿼리는 그대로. 컬럼·DB 변경 없음
+- 바꿀 파일: `notification/service/NotificationService.java` — `hideByPath(mbrSn, mvmnPath)`(`@Transactional`, 0건이어도 성공, 바꾼 건수 반환, `markReadByPath`와 같은 모양) · `notification/service/NotificationEventListener.java` — `handle(NotificationHideEvent)`: 기존 핸들러와 같이 커밋 뒤 새 트랜잭션, 예외는 로그만(취소는 이미 커밋됨)
+- 바꿀 파일: `pet/service/CaregiverInvitationService.java` — `cancelInvitation()`: 상태 변경·이력 저장 뒤 `invitation.getRcvrMbrSn()`이 있으면 `eventPublisher.publish(new NotificationHideEvent(수신자, INVITATION_PATH + jntBrupInvtnSn))`. 수신자가 없으면(미가입자 초대) 발행하지 않는다. 취소가 예외로 끝나는 경우(남의 초대·이미 취소·만료·처리됨)는 발행 전에 끝난다. 메서드 주석 "받는 사람 알림은 새로 보내지 않는다…"는 "새 알림은 보내지 않고 받은 사람의 초대 알림은 숨긴다"로 고친다. 초대 알림 경로는 발송(436행)과 같은 `INVITATION_PATH`를 쓴다
+- 바꿀 파일(테스트): `CaregiverInvitationServiceTest` 취소 테스트 — 회원에게 보낸 초대 취소 시 숨김 이벤트를 수신자·경로로 발행 / 미가입자 초대 취소 시 발행 안 함 / 남의 초대·이미 취소·만료·처리됨은 발행 안 함. `NotificationMapperXmlTest` — 새 쿼리에 `AUTO_HIDE_DT = NOW()` 설정·`MVMN_PATH`·`MBR_SN` 조건이 있고 `PRSL_DT` 조건이 없는지(기존 읽음 쿼리 검사와 같은 방식). `ChatReadNotificationTest`와 같은 방식으로 `hideByPath`가 회원·경로를 그대로 Mapper에 넘기는지, 리스너가 이벤트를 `hideByPath`로 넘기는지
+- 하지 않는다: 취소 알림 새로 보내기, 메일 변경, 프론트 변경, `docs/api/issues.md`·`milestones/LJS.md` 수정(팀장 담당). 같은 받은 사람의 다른 초대 알림은 경로가 달라 그대로 남는다
+- 완료 조건: 명령: `./gradlew build -q` 종료 코드 0. 화면: 회원에게 보낸 초대를 취소하면 받은 사람의 알림 목록·미읽음 개수에서 그 초대 알림이 빠진다(읽은 것·안 읽은 것 모두). 같은 사람의 다른 초대 알림은 남는다. 미가입자에게 보낸 초대를 취소해도 오류 없이 끝난다
+- 프론트 연결: 변경 없음(알림 목록·미읽음 API 응답 모양 그대로)
 새 의존성: 없음
-- 사람 결정 2026-12-02: 받는 사람 계정(user0094)으로 초대 수락 화면(/mypage/invitations/281)에서 산이 얼굴이 실제 캐릭터로 표시됨(`part=face` 200)을 사람이 확인했다. 아이템 장착 캐릭터는 로컬에 아이템 이미지·캐릭터 파일이 없어 만들 수 없어서, "아이템 없는 얼굴"은 단위 테스트(`selectCurrentPhoto` 사용, `wearImgFileSn` 미사용)로 갈음한다. `part=full`·초대 밖 반려동물·다른 이메일·거절·취소 초대의 403도 단위 테스트로 갈음한다. 삭제된 초대·삭제된 대상을 거르는 SQL 조건(`DEL_YN='N'`)은 미확인으로 남긴다
+
+### 추가 요청
+| 추가-1 | `notification/service/NotificationEventListener.java`, 리스너 테스트 | 명령: `./gradlew build -q` 0. 숨김 이벤트 처리가 `RuntimeException`을 잡아 `log.error`만 남기고(로그에 mbrSn·mvmnPath) 밖으로 던지지 않는다는 테스트 | 요청 2026-12-02 11:32 "숨김 이벤트 처리도 기존 handle처럼 예외를 잡아 로그만, 로그에 mbrSn·mvmnPath, 예외 안 던지는 테스트" |
+- 사람 결정 2026-12-02: 회원 초대 취소 때 안 읽은·읽은 초대 알림 모두 받은 사람 목록·미읽음 개수에서 빠지고 같은 사람의 다른 초대 알림은 남음, 미가입자 초대 취소는 오류 없이 끝나고 메일 링크는 "취소된 초대예요"로 보임을 사람이 확인했다. 검증 통과 1회차. 추가-1(숨김 리스너 예외는 log.error만)도 사람이 직접 요청
 
 ## 다음에 할 것
 - 캐릭터 이미지 조회 API(LJS 담당)의 권한 변경은 LJS에게 이미 알렸다(2026-12-02). 삭제된 초대·대상을 거르는 SQL 조건(`DEL_YN='N'`)은 단위 테스트로 덮이지 않아 미확인

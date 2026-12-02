@@ -124,6 +124,16 @@ public class NotificationService {
     }
 
     /**
+     * 이동 경로가 같은 본인 알림 숨김 처리 (보낸 초대 취소 때 받은 사람의 초대 알림, 0건이어도 성공)
+     *
+     * @return 숨긴 건수
+     */
+    @Transactional
+    public int hideByPath(Long mbrSn, String mvmnPath) {
+        return notificationMapper.updateHideByMvmnPath(mbrSn, mvmnPath);
+    }
+
+    /**
      * 알림 설정 조회 (SCR-COM-008, 계정 단위)
      */
     @Transactional(readOnly = true)

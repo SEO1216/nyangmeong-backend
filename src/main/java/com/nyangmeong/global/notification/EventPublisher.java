@@ -50,6 +50,14 @@ public class EventPublisher {
     }
 
     /**
+     * 인앱 알림 숨김 이벤트 발행
+     */
+    public void publish(NotificationHideEvent event) {
+        checkTransaction();
+        applicationEventPublisher.publishEvent(event);
+    }
+
+    /**
      * 케어 일정 사전 알림 이벤트 발행
      */
     public void publish(CareScheduleAlarmEvent event) {

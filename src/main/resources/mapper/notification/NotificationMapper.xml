@@ -307,4 +307,14 @@
            AND PRSL_DT IS NULL
            AND AUTO_HIDE_DT &gt; NOW()
     </update>
+
+    <update id="updateHideByMvmnPath">
+        /* 이동 경로가 같은 알림 숨김 처리 (보낸 초대 취소 때 받은 사람의 초대 알림, 읽음 여부 무관) */
+        UPDATE INAPP_NOTI
+           SET AUTO_HIDE_DT = NOW()
+             , MDFCN_DT = NOW()
+         WHERE MBR_SN = #{mbrSn}
+           AND MVMN_PATH = #{mvmnPath}
+           AND AUTO_HIDE_DT &gt; NOW()
+    </update>
 </mapper>

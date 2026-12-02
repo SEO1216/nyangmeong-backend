@@ -82,4 +82,16 @@ class NotificationMapperXmlTest {
 
         assertThat(count.substring(count.indexOf("WHERE"))).isEqualTo(update.substring(update.indexOf("WHERE")));
     }
+
+    @Test
+    void 숨김은_본인의_같은_경로_알림을_읽음_여부와_상관없이_숨김_기준_안에서만_지금으로_바꾼다() throws Exception {
+        String sql = sql("update", "updateHideByMvmnPath");
+
+        assertThat(sql).contains("SET AUTO_HIDE_DT = NOW()")
+                .contains("MDFCN_DT = NOW()")
+                .contains("MBR_SN = #{mbrSn}")
+                .contains("MVMN_PATH = #{mvmnPath}")
+                .contains("AUTO_HIDE_DT > NOW()")
+                .doesNotContain("PRSL_DT");
+    }
 }

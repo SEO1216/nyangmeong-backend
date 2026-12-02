@@ -65,8 +65,9 @@ class PixelCharacterServiceTest {
     private final PetAuthorizer petAuthorizer = mock(PetAuthorizer.class);
     private final FileStore fileStore = mock(FileStore.class);
     private final EventPublisher eventPublisher = mock(EventPublisher.class);
+    private final CaregiverInvitationService invitationService = mock(CaregiverInvitationService.class);
     private final PixelCharacterService service = new PixelCharacterService(mapper, petAuthorizer, fileStore,
-            eventPublisher);
+            eventPublisher, invitationService);
 
     @BeforeEach
     void initSynchronization() {
@@ -339,6 +340,86 @@ class PixelCharacterServiceTest {
 
         assertThat(CharacterSpec.matches(face.content())).isFalse();
         assertThat(face.contentType()).isEqualTo("image/png");
+    }
+
+    private byte[] defaultDogPng() throws Exception {
+        try (java.io.InputStream in = new org.springframework.core.io.ClassPathResource("character/default-dog.png")
+                .getInputStream()) {
+            return in.readAllBytes();
+        }
+    }
+
+    @Test
+    void 초대_받는_사람은_착용_이미지가_아닌_결과_사진에서_자른_얼굴을_받는다() throws Exception {
+        PixelCharacter character = character("N");
+        character.setWearImgFileSn(77L);
+        when(invitationService.isPendingInvitationRecipient(MBR, PET)).thenReturn(true);
+        when(mapper.selectByPetSn(PET)).thenReturn(character);
+        when(mapper.selectCurrentPhoto(CHAR)).thenReturn(photo(30L));
+        when(fileStore.load(30L)).thenReturn(new StoredFile(defaultDogPng(), "image/png", "character-3.png"));
+
+        StoredFile face = service.getCharacterImage(MBR, PET, CharacterImagePart.FACE);
+
+        assertThat(CharacterSpec.matches(face.content())).isFalse();
+        verify(fileStore, never()).load(77L);
+        verify(petAuthorizer, never()).checkCaregiver(anyLong(), anyLong());
+    }
+
+    @Test
+    void 초대_받는_사람이_캐릭터를_만들지_않은_반려동물은_종별_기본_얼굴을_받는다() {
+        when(invitationService.isPendingInvitationRecipient(MBR, PET)).thenReturn(true);
+        when(mapper.selectPetProfile(PET)).thenReturn(pet("PETC0002"));
+
+        StoredFile face = service.getCharacterImage(MBR, PET, CharacterImagePart.FACE);
+
+        assertThat(face.orgnlFileNm()).isEqualTo("character/default-cat.png");
+        assertThat(CharacterSpec.matches(face.content())).isFalse();
+    }
+
+    @Test
+    void 초대_받는_사람이_오류_확인_중_캐릭터는_기본_얼굴을_받는다() {
+        when(invitationService.isPendingInvitationRecipient(MBR, PET)).thenReturn(true);
+        when(mapper.selectByPetSn(PET)).thenReturn(character("Y"));
+        when(mapper.selectPetProfile(PET)).thenReturn(pet("PETC0001"));
+
+        StoredFile face = service.getCharacterImage(MBR, PET, CharacterImagePart.FACE);
+
+        assertThat(face.orgnlFileNm()).isEqualTo("character/default-dog.png");
+        verify(mapper, never()).selectCurrentPhoto(anyLong());
+    }
+
+    @Test
+    void 초대_받는_사람에게_전체_이미지는_거절한다() {
+        doThrow(new CustomException(ErrorCode.PET_ACCESS_DENIED)).when(petAuthorizer).checkCaregiver(MBR, PET);
+        when(invitationService.isPendingInvitationRecipient(MBR, PET)).thenReturn(true);
+
+        assertThatThrownBy(() -> service.getCharacterImage(MBR, PET, CharacterImagePart.FULL))
+                .extracting("errorCode").isEqualTo(ErrorCode.PET_ACCESS_DENIED);
+        verify(invitationService, never()).isPendingInvitationRecipient(anyLong(), anyLong());
+    }
+
+    @Test
+    void 받는_사람이_아니고_양육자도_아니면_얼굴도_거절한다() {
+        doThrow(new CustomException(ErrorCode.PET_ACCESS_DENIED)).when(petAuthorizer).checkCaregiver(MBR, PET);
+        when(invitationService.isPendingInvitationRecipient(MBR, PET)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.getCharacterImage(MBR, PET, CharacterImagePart.FACE))
+                .extracting("errorCode").isEqualTo(ErrorCode.PET_ACCESS_DENIED);
+    }
+
+    @Test
+    void 양육자의_얼굴_조회는_받는_사람_판정을_거치지_않고_착용_이미지를_쓴다() throws Exception {
+        PixelCharacter character = character("N");
+        character.setWearImgFileSn(77L);
+        when(petAuthorizer.searchCaregiverPetSns(MBR, List.of(PET))).thenReturn(List.of(PET));
+        when(mapper.selectByPetSn(PET)).thenReturn(character);
+        when(fileStore.load(77L)).thenReturn(new StoredFile(defaultDogPng(), "image/png", "wear-3.png"));
+
+        service.getCharacterImage(MBR, PET, CharacterImagePart.FACE);
+
+        verify(invitationService, never()).isPendingInvitationRecipient(anyLong(), anyLong());
+        verify(petAuthorizer).checkCaregiver(MBR, PET);
+        verify(mapper, never()).selectCurrentPhoto(anyLong());
     }
 
     @Test

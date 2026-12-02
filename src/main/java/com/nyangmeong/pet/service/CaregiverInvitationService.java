@@ -204,6 +204,17 @@ public class CaregiverInvitationService {
     }
 
     /**
+     * 대기 중이고 만료 전인 초대의 받는 사람인지 (초대 대상 반려동물 기준, getInvitation과 같은 판정)
+     */
+    @Transactional(readOnly = true)
+    public boolean isPendingInvitationRecipient(Long mbrSn, Long petSn) {
+        LocalDateTime now = LocalDateTime.now();
+        return invitationMapper.selectInvitationsByTargetPet(petSn).stream()
+                .anyMatch(invitation -> effectiveStatus(invitation, now) == InvitationStatus.PENDING
+                        && isInvitedMember(mbrSn, invitation));
+    }
+
+    /**
      * 공동양육 초대 수락
      */
     @Transactional

@@ -2,10 +2,20 @@
 
 ## 지금 하는 것
 
-진행 중인 작업 없음. 마지막 작업은 일상 기록 일괄 등록(SCR-HLT-002, ※신규 정책)으로 끝남(사람 확인 2026-11-25). 결정과 결과는 `milestones/JAJ.md` 해당 절
+끝남. 건강기록 대시보드 고른 항목(대시보드 카드·건강일지 「오늘 기록」)을 반려동물 단위로 바꿈(사람 요청·확인 2026-12-02, `milestones/JAJ.md` 「건강기록 대시보드 고른 항목 저장」 절 추가-1)
+
+### 추가 요청
+
+| 번호 | 바꿀 파일 | 완료 조건 | 요청 |
+| --- | --- | --- | --- |
+| 추가-1 | `db/20261120_create_tables_v0.15.sql`(변경 절 v0.15 (4)·본문), health `HealthDashboardWidgetController`·`HealthDashboardWidgetService`·`HealthDashboardWidgetMapper`(+XML)·`HealthDashboardItem`·`HealthPetDeleteListener`와 테스트, `HealthSeeder`, `docs/api/health.md`·`issues.md` | 명령: `./gradlew build -q` 통과. `GET·PUT /api/pets/{petSn}/dashboard-widgets`(양육자만), `PUT /api/members/me/dashboard-widgets`는 튜토리얼 전용으로 양육 중인 모든 반려동물에 저장, `savedYn`은 회원 단위, 행 없는 반려동물은 추천 항목(체중·식사량·음수량) 기준 응답(행 안 만듦), 반려동물 삭제 때 같은 트랜잭션에서 그 반려동물 행 물리 삭제 | 요청 2026-12-02 "MBR_DSHBD_WDGT에 PET_SN 추가, 위젯 설정을 반려동물 단위로. 기존 행은 연동 중인 양육 반려동물마다 복사(BRUP_REL.USE_YN='Y'), 주·공동양육 모두, 0마리는 그대로, 등록·수락 때 미리 만들지 않음, pet 도메인 파일은 고치지 않음" |
 
 ## 다음에 할 것
 
+- 공용 DB: PR 병합 직후 `db/20261120_create_tables_v0.15.sql` 변경 절 v0.15 (4)만 실행(맨 앞 `SET NAMES utf8mb4;`), PR 본문에 "DB 변경 있음 v0.15 (4)"
+- 연결 남음: 위젯 반려동물 단위 (프론트 연결 `features/health/dashboardApi.js` 조회·편집 저장을 `/pets/{petSn}/dashboard-widgets`로, 튜토리얼만 `PUT /members/me/dashboard-widgets`, 프론트 저장소에서 /start. 프론트 `milestones/JAJ.md`에 "SCR-HLT-011 종합 건강기록 · 대시보드 고른 항목 반려동물 단위 연결 — 대기" 절 넣음)
+- 팀원 전달(디스코드, LJS): AI 저장소 `data/tools.snapshot.json`의 `get_health_dashboard_widgets`를 `GET /api/pets/{petSn}/dashboard-widgets`, params `petSn`(path, long, 필수)로. `tests/chat/new_tools.py`가 petSn 없이 부르면 함께 고침
+- 추천 항목(체중·식사량·음수량)은 백엔드 `HealthDashboardItem`과 프론트 `RECOMMENDED_IDS` 두 곳에 있음. 바꿀 때 둘 다
 - 연결 남음: FN-HLT-002-11 일상 기록 일괄 등록 (프론트 연결 오늘 기록하기 저장을 `POST /pets/{petSn}/daily-health-records/bulk` 한 번으로·`values[n].칸` 오류 표시, 프론트 저장소에서 /start. 프론트 `milestones/JAJ.md`에 "SCR-HLT-002 건강 일지 · 일상 기록 일괄 등록 연결 — 대기" 절 넣음)
 - 연결 남음: FN-HLT-005-01·002-26~29·003-29~37 검진기록 일정 연동 정리 (프론트 연결 검진상세 수정 잠금·`schdlDelYn` 안내·일정 `ckupRcdSn` 이동을 실제 응답으로 확인, 프론트 저장소에서 /start. 프론트 `milestones/JAJ.md`에 "SCR-HLT-005 검진상세 · 검진기록 일정 연동 정리 연결 — 대기" 절 넣음)
 - 연결 남음: FN-HLT-003-12 케어리스트 개편 (프론트 연결 토탈 케어리스트·「케어 항목 관리」 모달·튜토리얼 3단계·검진기록/처방약/반복 예방 삭제 확인창, 프론트 저장소에서 /start. 프론트 `milestones/JAJ.md`에 "SCR-HLT-003 케어 캘린더 · 케어리스트 개편 연결 — 대기" 절 넣음)

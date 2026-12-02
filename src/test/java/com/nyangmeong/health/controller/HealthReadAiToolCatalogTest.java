@@ -92,8 +92,10 @@ class HealthReadAiToolCatalogTest {
         String t = tool("get_health_dashboard_widgets");
         mockMvc.perform(get(PATH))
                 .andExpect(jsonPath(t + ".call.method").value("GET"))
-                .andExpect(jsonPath(t + ".call.path").value("/api/members/me/dashboard-widgets"))
-                .andExpect(jsonPath(t + ".params.*", hasSize(0)));
+                .andExpect(jsonPath(t + ".call.path").value("/api/pets/{petSn}/dashboard-widgets"))
+                .andExpect(jsonPath(t + ".params.petSn.in").value("path"))
+                .andExpect(jsonPath(t + ".params.petSn.required").value(true))
+                .andExpect(jsonPath(t + ".params.*", hasSize(1)));
     }
 
     @Test

@@ -7,7 +7,6 @@
 | 메서드 | 경로 | 설명 | 기능 ID | 담당 | 요청 DTO | 응답 DTO |
 | --- | --- | --- | --- | --- | --- | --- |
 | GET | /care-schedules | 케어 캘린더 일정 목록(여러 반려동물, 화면당 호출 수를 반려동물 수와 관계없이 고정). `?petSns=&fromYmd=&toYmd=&schdlKndCd=&ckupTypeCd=&size=` — `petSns`는 쉼표로 구분한 반려동물 번호(`1,2,3`, 최대 50개, 형식 `^$\|^\d+(,\d+)*$`). 생략하거나 빈 문자열이면 로그인 회원이 양육(주양육자·공동양육자, 연동 중, 삭제 안 됨)하는 반려동물 전체. 볼 수 없는 번호는 오류 없이 빠지고 남은 반려동물이 없으면 빈 목록. 형식 오류·51개 이상은 400 `INVALID_INPUT_VALUE`. **`size`는 반려동물마다 N건**(전체 N건 아님). 나머지 조건과 정렬은 `/pets/{petSn}/care-schedules`와 같고, 그 1마리 주소도 그대로 둔다. AI 도구 `list_my_care_schedules`(1마리 주소는 AI 도구가 아니다. 대화창은 이 도구로 한 마리도 읽는다, 2026-11-11) | HLT-003-29·31·40 | JAJ | - | List<CareScheduleSummary> |
-| GET | /members/me/dashboard-widgets | 건강기록 대시보드 고른 항목·순서. 저장한 적 없으면 `savedYn=false`와 13개 전부(기본 순서, `indctYn=true`)를 주고 프론트가 튜토리얼을 연다 | 새 기능(ID 없음, ※신규 정책) | JAJ | - | HealthDashboardWidgetResponse |
 | GET | /pets/{petSn}/care-completions | 케어 완료 기록 목록(기록 내용). `?careArtclSn=&fromYmd=&toYmd=` | HLT-003-12 | JAJ | - | List<CareCompletionSummary> |
 | GET | /pets/{petSn}/care-items | 케어 항목 목록(토탈 케어리스트, 오늘 투약 횟수 포함). `?careArtclNm=`. 숨긴 항목도 담고 행마다 `indctYn`(케어리스트 표시여부)·오늘 케어미션 여부·포인트·완료 여부(※신규 정책) | HLT-003-12, AIM-012-08 | JAJ | - | List<CareItemSummary> |
 | GET | /pets/{petSn}/care-items/mission-progress | 케어리스트 진행 상자의 오늘 케어미션 완료 수/전체 수와 주양육자 여부. 양육자 누구나(공동양육자 포함), 포인트는 담지 않는다. 전체 수는 그날 출제된 미션 전체(마이페이지 포인트 화면과 같은 수), 출제 전이면 0/0 | 새 기능(ID 없음, ※신규 정책) | JAJ | - | CareMissionProgressResponse |
@@ -17,6 +16,7 @@
 | GET | /pets/{petSn}/checkups | 검진기록 목록(최신순). `?year=&ckupTypeCd=&page=&size=` (year 생략 시 전체 연도) — 리스트·필터 칩 건수·타임라인·예방/정기검진 이력 | HLT-002-05·06·14, HLT-011-03·04 | JAJ | - | Page<CheckupSummary> |
 | GET | /pets/{petSn}/checkups/{ckupRcdSn} | 검진상세 기본정보 | HLT-005-01·15 | JAJ | - | CheckupResponse |
 | GET | /pets/{petSn}/daily-health-records | 일상 건강기록 목록. `?dailyRcdIdctCd=&fromYmd=&toYmd=&size=` — 그래프(최근 14개)·오늘의 기록·날짜별 표·최신 체중 | HLT-002-09·10·12·13, HLT-011-02 | JAJ | - | List<DailyHealthRecordSummary> |
+| GET | /pets/{petSn}/dashboard-widgets | 건강기록 대시보드·건강일지 「오늘 기록」의 고른 항목·순서(반려동물 단위, 2026-12-02). 양육자(주·공동)만, 아니면 403 `PET_ACCESS_DENIED`. `savedYn`은 회원 단위(회원의 행이 하나라도 있으면 true). 회원이 저장한 적 없으면 `savedYn=false`와 13개 전부(기본 순서, `indctYn=true`)를 주고 프론트가 튜토리얼을 연다. 회원은 저장했지만 이 반려동물의 행이 없으면 추천 항목(체중·식사량·음수량만 `indctYn=true`, 추천이 먼저) 기준으로 준다(행은 만들지 않음) | 새 기능(ID 없음, ※신규 정책) | JAJ | - | HealthDashboardWidgetResponse |
 | GET | /pets/{petSn}/health-indicators | 메인 건강 지표. 기준일(KST 오늘)·조회 시각과 위젯 5종(체중·식사량·음수량·산책·혈액검사 CREA) 값. 기록 없는 지표는 null, 비교 대상 없으면 대비 값 null. 권장 범위는 쓰지 않음. 남의 반려동물 403, 없는 반려동물 404 | MAN-005·006 | JAJ | - | HealthIndicatorResponse |
 | GET | /pets/{petSn}/etc-inspections | 기타검사 목록. `?ckupRcdSn=` — `ckupRcdSn` 필수 | HLT-005-02 | JAJ | - | List<EtcInspectionSummary> |
 | GET | /pets/{petSn}/inspection-values | 혈액검사 수치 목록. `?ckupRcdSn=&inspArtclCd=` — 검진상세 결과·최근 검사·수치 추이. `ckupRcdSn` 생략 시 반려동물 전체(완료 검진기록, 연결 일정이 삭제된 것 포함). 전체 조회는 검진일 오름차순 | HLT-005-02, HLT-011-02·06·07 | JAJ | - | List<InspectionValueSummary> |
@@ -40,8 +40,9 @@
 | POST | /pets/{petSn}/prescriptions | 처방약 추가(주기 체크 ON이면 투약 케어 항목 생성) | HLT-005-03 | JAJ | PrescriptionCreateRequest | PrescriptionResponse |
 | POST | /pets/{petSn}/prescriptions/bulk-save | 처방약 일괄 저장(검진기록 1개, prscSn 있으면 전체 덮어쓰기 수정·없으면 추가, 하나라도 실패하면 전부 저장 안 함, 삭제는 DELETE /{prscSn}, 투약 케어 항목은 추가·수정과 같은 규칙, 200) | HLT-005-03 | JAJ | PrescriptionBulkSaveRequest | List<PrescriptionResponse> |
 | POST | /pets/{petSn}/repeat-preventions | 반복 예방 등록(정기관리 케어 항목 자동 추가) | HLT-005-05 | JAJ | RepeatPreventionCreateRequest | RepeatPreventionResponse |
-| PUT | /members/me/dashboard-widgets | 건강기록 대시보드 고른 항목 전체 저장. 13개 코드를 보일 순서대로 한 번씩(배열 순서가 `SORT_SEQ`). 모르는 코드·중복 코드·빠진 코드는 400 `INVALID_INPUT_VALUE`. 저장 뒤 조회와 같은 응답 | 새 기능(ID 없음, ※신규 정책) | JAJ | HealthDashboardWidgetSaveRequest | HealthDashboardWidgetResponse |
+| PUT | /members/me/dashboard-widgets | 건강기록 대시보드 튜토리얼 저장(추천 저장 포함, 2026-12-02부터 튜토리얼 전용). 회원이 양육 중인(주·공동, 연동 해제·삭제 제외) 모든 반려동물에 같은 항목으로 저장. 검증은 반려동물별 PUT과 같다. 반려동물이 없으면 아무것도 저장하지 않고 `savedYn=false`. 응답은 첫 반려동물(목록 순서) 기준 조회와 같다 | 새 기능(ID 없음, ※신규 정책) | JAJ | HealthDashboardWidgetSaveRequest | HealthDashboardWidgetResponse |
 | PUT | /pets/{petSn}/care-items/indications | 케어리스트에 보일 항목 전체 저장(반려동물 단위, 5개 이상). 보낸 항목만 보이고 나머지는 숨김, 처방·반복 예방 연동 항목은 빠져도 보임. 저장 뒤 GET care-items와 같은 응답. 「케어 항목 관리」 모달 [저장]은 POST → PATCH → 이 PUT → DELETE 순서 | HLT-003-12(※신규 정책) | JAJ | CareItemIndicationSaveRequest | List<CareItemSummary> |
+| PUT | /pets/{petSn}/dashboard-widgets | 건강기록 대시보드 고른 항목 전체 저장(이 반려동물만, 2026-12-02). 양육자(주·공동)만. 13개 코드를 보일 순서대로 한 번씩(배열 순서가 `SORT_SEQ`). 모르는 코드·중복 코드·빠진 코드는 400 `INVALID_INPUT_VALUE`. 저장 뒤 조회와 같은 응답 | 새 기능(ID 없음, ※신규 정책) | JAJ | HealthDashboardWidgetSaveRequest | HealthDashboardWidgetResponse |
 | PATCH | /pets/{petSn}/care-items/{careArtclSn} | 케어 항목 수정(사용자 항목 전체, 기본 정기관리 항목은 주기만) | HLT-003-12 | JAJ | CareItemUpdateRequest | CareItemResponse |
 | PATCH | /pets/{petSn}/care-schedules/{schdlSn} | 일정 수정(반려동물 변경 시 연결 검진기록·자동 생성 케어 항목 이동, 옮긴 항목은 새 반려동물에서 고른 적 없는 상태(※신규 정책). 병원 일정의 병원명·검진유형을 바꾸면 연결 검진기록 전부에 반영(※신규 정책)) | HLT-003-32~37 | JAJ | CareScheduleUpdateRequest | CareScheduleResponse |
 | PATCH | /pets/{petSn}/checkup-attachments/{ckupRcdAtchSn} | 첨부 1건 파일 교체·유형 수정(multipart) | HLT-005-01 | JAJ | CheckupAttachmentUpdateRequest | CheckupAttachmentResponse |
@@ -378,14 +379,14 @@
 | rcdDt | LocalDateTime | Y | | DAILY_HLTH_RCD.RCD_DT |
 
 ### HealthDashboardWidgetResponse
-쓰는 API: GET·PUT /members/me/dashboard-widgets
+쓰는 API: GET·PUT /pets/{petSn}/dashboard-widgets, PUT /members/me/dashboard-widgets(튜토리얼)
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
-| savedYn | boolean | Y | 저장한 행이 있으면 true. false면 프론트가 튜토리얼을 연다 | MBR_DSHBD_WDGT |
-| widgets | List<HealthDashboardWidgetSummary> | Y | 항목 13개를 보일 순서대로. 저장한 적 없으면 기본 순서·`indctYn=true` | MBR_DSHBD_WDGT, COM_CD(HLTG25) |
+| savedYn | boolean | Y | 회원 단위: 회원이 저장한 행이 어느 반려동물에든 하나라도 있으면 true. false면 프론트가 튜토리얼을 연다 | MBR_DSHBD_WDGT |
+| widgets | List<HealthDashboardWidgetSummary> | Y | 이 반려동물의 항목 13개를 보일 순서대로. 회원이 저장한 적 없으면 기본 순서·`indctYn=true`, 회원은 저장했지만 이 반려동물 행이 없으면 추천 항목(체중·식사량·음수량) 기준 | MBR_DSHBD_WDGT, COM_CD(HLTG25) |
 
 ### HealthDashboardWidgetSaveRequest
-쓰는 API: PUT /members/me/dashboard-widgets
+쓰는 API: PUT /pets/{petSn}/dashboard-widgets, PUT /members/me/dashboard-widgets(튜토리얼)
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
 | widgets | List<Widget> | Y | 비어 있으면 400. HLTG25 코드 13개를 보일 순서대로 한 번씩 | MBR_DSHBD_WDGT |
@@ -393,7 +394,7 @@
 Widget: `dshbdWdgtCd`(필수, 8자 이하, HLTG25 코드), `indctYn`(필수, boolean, 표시여부)
 
 ### HealthDashboardWidgetSummary
-쓰는 API: GET·PUT /members/me/dashboard-widgets (widgets 행)
+쓰는 API: GET·PUT /pets/{petSn}/dashboard-widgets, PUT /members/me/dashboard-widgets (widgets 행)
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
 | dshbdWdgtCd | String | Y | HLTG25 공통코드(HLTC0084~HLTC0096) | MBR_DSHBD_WDGT.DSHBD_WDGT_CD |

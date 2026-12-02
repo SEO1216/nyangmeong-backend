@@ -450,7 +450,7 @@ public class HealthSeeder implements Seeder {
         w.observing.put(bori.sn(), true);
     }
 
-    /** 주인공이 고른 건강기록 대시보드 항목(13개 모두 저장, HealthDashboardWidgetService.save와 같게 10 단위 순서) */
+    /** 주인공이 고른 건강기록 대시보드 항목(주양육 반려동물마다 13개 모두 저장, HealthDashboardWidgetService.save와 같게 10 단위 순서) */
     private static final List<String> WIDGETS_SHOWN = List.of("체중", "검사 수치", "산책", "식사량", "음수량", "처방·투약", "케어리스트",
             "예방접종·정기검진", "검진기록", "알레르기·기저질환");
     private static final List<String> WIDGETS_HIDDEN = List.of("배변 상태", "지속 관찰", "첨부 자료");
@@ -462,8 +462,11 @@ public class HealthSeeder implements Seeder {
         all.addAll(WIDGETS_HIDDEN);
         for (String name : all) {
             int order = seq += 10;
-            s.store().add("MBR_DSHBD_WDGT", r -> r.set("MBR_SN", persona.sn()).set("DSHBD_WDGT_CD", c.of("HLTG25", name))
-                    .yn("INDCT_YN", WIDGETS_SHOWN.contains(name)).set("SORT_SEQ", order).set("REG_DT", at));
+            for (World.Pet pet : w.petsOf(persona.sn())) {
+                s.store().add("MBR_DSHBD_WDGT", r -> r.set("MBR_SN", persona.sn()).set("PET_SN", pet.sn())
+                        .set("DSHBD_WDGT_CD", c.of("HLTG25", name)).yn("INDCT_YN", WIDGETS_SHOWN.contains(name))
+                        .set("SORT_SEQ", order).set("REG_DT", at));
+            }
         }
     }
 

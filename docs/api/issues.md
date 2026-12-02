@@ -18,6 +18,7 @@
 
 1. **메인 조회 조합 API를 두지 않음** — `milestone.md` 담당 표 YAY 담당에 "메인 조회 조합"이 있지만 MAN 명세 어디에도 "한 번에 불러온다"는 서술이 없다. 초안 작성 규칙 4에 따라 새 API를 만들지 않고 기존 API(반려동물 목록·프로필, 캐릭터 이미지, 건강 지표 요약, 메인 케어리스트, 위젯 설정)를 여러 번 부르는 것으로 두었다. 조합 API를 둘지 결정 필요. 근거: MAN-001·003~006·009.
 2. **위젯 순서 저장 단위 모순** — MAN-007은 "반려동물 단위로 저장"인데 MBR_DSHBD_WDGT는 MBR_SN만 있고 PET_SN이 없다(회원 단위). MAN-004도 탭 전환 시 위젯이 개체 기준으로 바뀐다고 한다. 테이블에 PET_SN을 추가할지, 회원 단위로 명세를 고칠지. 근거: MAN-004·007.
+   - **결정(2026-12-02, JAJ, 사람 요청):** 건강기록 대시보드 고른 항목을 반려동물 단위로. `MBR_DSHBD_WDGT.PET_SN` 추가, 유일 기준 (MBR_SN, PET_SN, DSHBD_WDGT_CD)(DB v0.15 (4)). 조회·저장은 `GET·PUT /pets/{petSn}/dashboard-widgets`, 튜토리얼 저장만 `PUT /members/me/dashboard-widgets`로 회원의 모든 양육 반려동물에. 튜토리얼 자동 열림(`savedYn`)은 회원 단위 그대로 (`docs/api/health.md`)
 3. **위젯 조정 방식·숨김 1종 선택 주체 불명** — MAN-007 본문에 조정 방식(드래그 등) 없이 저장 결과만 있다. MAN-006 "6종 중 최대 5종 노출, 1종 숨김"에서 숨길 1종을 회원이 고르는지 고정인지 없다(INDCT_YN 컬럼은 있음). PUT 요청에서 표시 5종 초과를 400으로 막을지 결정 필요. 근거: MAN-006·007.
 4. **"AI 건강분석 리포트" 위젯 정의 없음** — 데이터 출처·담당이 없다(기능 분배 3.1절 14번 남은 일과 같음). 근거: MAN-006.
    - **결정(2026-11-04, LJS):** 담당은 LJS. React는 Python `GET /ai/pets/{petSn}/health-report`(ai 저장소 `docs/api/healthreport.md`)를 부르고, Python은 Java 내부 API `GET /internal/ai/pets/{petSn}/health-report-input`·`PUT /internal/ai/pets/{petSn}/health-report`(`docs/api/ai.md`)로 입력을 받고 결과를 `AI_HLTH_RPT`(DB v0.12 (6))에 저장한다.
@@ -123,6 +124,7 @@ DTO를 쓰면서 명세·테이블만으로 정하지 못한 것이다.
 1. **`expndLimSetYn` 이름이 규칙과 어긋남** — 컬럼이 아니라 `MBR.MM_EXPND_LIM_AMT` 존재 여부로 계산한 boolean인데 `_YN` 컬럼처럼 `Yn`을 붙였다. 초안 작성 규칙 1(계산 필드는 새로 짓되 `owner`·`canEdit`처럼)과 규칙 3(`Yn` 유지는 `_YN` 컬럼에만)에 따르면 `expndLimSet`이 맞다. 기존 초안 필드라 그대로 옮겼다. 근거: 이 초안, COM-008-10.
 2. **위젯 저장 요청의 모양** — API 표의 요청 DTO가 `List<…>`가 아닌 `DashboardWidgetSaveRequest` 하나라서 `widgets: List<DashboardWidgetSaveItem>`을 감싼 객체로 두었다. 이 때문에 입력 목록에 없는 중첩 record `DashboardWidgetSaveItem`이 1개 생겼다. 본문을 JSON 배열(`List<DashboardWidgetSaveRequest>`)로 받을지, 감싼 객체로 받을지 정해야 한다. 근거: 이 초안, 초안 작성 규칙 9·11.
 3. **위젯이 반려동물 단위인데 DTO에 `petSn`이 없음** — MAN-007은 "반려동물 단위로 저장", MAN-004는 탭 전환 시 위젯도 전환이라 하지만 MBR_DSHBD_WDGT에 PET_SN이 없어 요청·응답에 넣지 않았다(`issues.md` API의 공통레이아웃·메인 2번와 같은 원인). 테이블에 PET_SN을 추가하면 경로를 `/pets/{petSn}/…`로 옮기거나 필드를 추가해야 한다. 근거: MAN-004·007, DDL MBR_DSHBD_WDGT.
+   - **결정(2026-12-02, JAJ):** 경로를 `/pets/{petSn}/dashboard-widgets`로 옮겼다(요청·응답 DTO 모양은 그대로). 위 API 공통레이아웃·메인 2번 결정
 4. **위젯 저장 검증 규칙이 명세에 없음** — 명세에 있는 제약은 "표시 최대 5종"(MAN-006)뿐이다. 6종을 모두 보내야 하는지(PUT은 빠진 항목을 지운다), 코드 중복·`sortSeq` 중복을 400으로 막을지, 표시 5개 미만을 허용할지 없다. 근거: MAN-006·007, 규약 문서 A절 PUT 규약.
 5. **공통코드명 필드 2개를 추가함** — 규칙 4에 따라 화면에 이름이 필요한 곳에 `dshbdWdgtCdNm`(위젯 카드 이름, MAN-006)과 `notiTypeCdNm`([유형] 라벨, COM-004-04)을 넣었다. 기존 초안에는 없는 필드다. 프론트가 코드값으로 이름을 매핑한다면 빼도 된다. AIMG02 코드값 목록은 입력에 없다. 근거: 이 초안, COM-004-04, MAN-006.
 6. **알림 설정 PUT과 요청에 없는 MBR 컬럼** — A절 PUT 규약은 "요청에 없는 항목은 지워진다"인데, 설정 값이 MBR 행의 컬럼이라 요청에 없는 `CHAR_CRT_NOTI_RCPTN_YN`(`issues.md` API의 공통레이아웃·메인 8번로 제외)·`MM_EXPND_LIM_AMT`를 서버가 건드리지 않아야 한다. 이 API에서는 "요청 필드만 갱신"으로 규약의 예외를 명시할지 정해야 한다. 근거: COM-008-12·14, 규약 문서 A절.

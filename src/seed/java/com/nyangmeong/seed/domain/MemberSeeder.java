@@ -19,14 +19,16 @@ import com.nyangmeong.seed.core.World.Activity;
 
 /**
  * [회원]
- * - 주인공(회원 1) : 계정은 그대로 두고 닉네임을 바꾸고 비밀번호를 app.seed.password로 맞춘다
+ * - 주인공(랜딩 데모 회원 213) : 계정은 그대로 두고 닉네임을 바꾸고 비밀번호를 app.seed.password로 맞춘다.
+ *   가입일(REG_DT)은 People.PERSONA.joinedDays일 전으로 당긴다(실제 가입이 늦으면 반려동물·기록·글이 가입일 뒤로 잘린다).
+ *   데모 회원은 fixed-accounts에 있어 비밀번호는 아래 fixedAccounts가 fixed-password로 다시 맞춘다(데모 로그인 유지)
  * - 남긴 엑스트라 : 계정을 건드리지 않는다
  * - 새 엑스트라 : MBR·MBR_STTS_HSTRY·MBR_TRMS_AGRE. 메일은 주인공과 같은 nyangmeong.dev, 이메일 알림은 끈다
  * - 꼭 있어야 하는 계정(app.seed.fixed-accounts) : 남긴 회원 중에 없으면 멈추고, 있으면 비밀번호를 app.seed.fixed-password로 맞춘다
  */
 public class MemberSeeder implements Seeder {
 
-    /** 새 회원 메일 도메인(주인공 tester@nyangmeong.dev와 같은 시드 전용 도메인, 사람 2026-11-26) */
+    /** 새 회원 메일 도메인(회원 1 tester@nyangmeong.dev와 같은 시드 전용 도메인, 사람 2026-11-26) */
     static final String EMAIL_DOMAIN = "@nyangmeong.dev";
 
     @Override
@@ -57,11 +59,20 @@ public class MemberSeeder implements Seeder {
         personaUpdate.put("EML_NOTI_RCPTN_YN", "N");
         personaUpdate.put("D1_BFHD_NOTI_YN", "Y");
         personaUpdate.put("D3_BFHD_NOTI_YN", "Y");
+        // 난수를 쓰지 않는다(뒤 데이터가 바뀌지 않게). 실제 가입이 더 이르면 그대로 둔다
+        LocalDateTime personaJoinedAt = s.today().minusDays(People.PERSONA.joinedDays()).atTime(10, 12);
+        if (persona.joinedAt() != null && persona.joinedAt().isBefore(personaJoinedAt)) {
+            personaJoinedAt = persona.joinedAt();
+        } else {
+            personaUpdate.put("REG_DT", personaJoinedAt);
+            SeedWarnings.add("주인공 " + persona.sn() + "번 가입일을 " + personaJoinedAt.toLocalDate()
+                    + "로 당김. 회원가입 상태 이력·약관 동의일은 실제 가입일 그대로");
+        }
         personaUpdate.put("LAST_LGN_DT", s.now().minusHours(2));
         personaUpdate.put("MDFR_ID", String.valueOf(persona.sn()));
         s.store().update("MBR", persona.sn(), personaUpdate);
         w.members.add(new World.Member(persona.sn(), People.PERSONA.key(), People.PERSONA.nickname(),
-                crypto.decrypt(persona.emailEnc()), persona.joinedAt(), People.PERSONA.activity(), People.SGG,
+                crypto.decrypt(persona.emailEnc()), personaJoinedAt, People.PERSONA.activity(), People.SGG,
                 People.PERSONA.emdNm(), null, null));
 
         fixedAccounts(s, m, crypto);

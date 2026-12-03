@@ -2,7 +2,7 @@
 
 ## 지금 하는 것
 
-SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 나머지 파일 6개 — 끝 (2026-12-01). 파일을 돌려주는 사용자용 GET 6개에 READ `@AiTool`(`response: "file"`): `get_checkup_attachment_file`(health, 이미지 또는 PDF)·`get_receipt_image`(expense)·`get_inquiry_image`(support)·`get_pet_character_image`·`get_item_image`(pet)·`get_shared_file`(support, `/api/files/{atchFileSn}`). 검증 `통과`(1회차, 도구 133개 중 file 7개), 사람 확인 2026-12-01. PDF는 ai 실행기가 image/*가 아니면 READ 실패로 돌린다(ai-95, 사람 결정)
+시연 시드 주인공을 랜딩 데모 회원으로 옮기기 — 끝 (2026-12-03). `People.PERSONA` 회원 1 → 213(랜딩 [회원 로그인] 데모 계정, fixed-accounts라 비밀번호는 fixed-password 유지), 엑스트라 t213(포도) → 회원 1. `MemberSeeder`가 주인공 `REG_DT`를 오늘−200일 10:12로 당기고(난수 안 씀, 실제 가입이 더 이르면 그대로) 그 날짜로 기록을 만든다. 회원가입 상태 이력·약관 동의일은 실제 가입일 그대로(경고만, RowStore가 PK로만 고침). `PersonaTest` 4개, README 시드 표·적용 순서 7번. 검증 `통과`(3회차, 사람 clear 뒤), 공용 DB 덤프 로컬 확인(213 콩이네·05-17, 콩이·보리·두부, 건강 일지 90일, 1번 포도), 사람 확인 2026-12-03
 
 ## 다음에 할 것
 
@@ -10,7 +10,7 @@ SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 나머지 파일 6개 �
 - SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
 - 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)
 - AI 매니저 대응 범위 다음(사람 결정 2026-11-26·27): 도메인별 쓰기 카드 후보를 도메인마다 /start(pet은 2026-11-27 8개 끝·메인 바로가기 저장은 최상위 배열이라 뺌, health는 2026-11-27 6개 끝, 나머지 health 후보 8개는 뺌, place는 2026-11-27 즐겨찾기 저장 1개 끝, support 1:1 문의 쓰기 3개는 뺌(사람 2026-11-27). 회원은 2026-11-27 닉네임·프로필 사진 2개 끝(휴대전화번호는 뺌). 가계부 여러 건·조건 전체 삭제는 2026-11-27 끝(쿼리 번호 목록 칸), 남은 쓰기 카드 후보 없음. JAJ에게 표시·400 칸 이름만 바뀌었다고 알린다. 프론트 `milestones/LJS.md`에 `건강 등록·종료 카드 실행 확인 — 대기` 절 넣음. 서비스 400 칸 이름 포함, 남의 도메인은 담당과 먼저). 알림 설정 저장 카드는 2026-11-27 끝(enum 칸 `values`). 멀티모달 GET 7개는 2026-12-01 끝(채팅 사진·관리자·내부 파일 GET은 뺌). 채팅 읽기·`GET /members/me`는 일부러 뺌(상대 회원 글·복호화 개인정보). 표의 뺌(인증·탈퇴·비밀번호·이메일 변경·채팅 쓰기·신고·차단·좋아요·커뮤니티 글·댓글 쓰기·펫돌봄 거래 단계)에는 붙이지 않는다
-- 사람(공용 DB 적용, 발표 2026-12-08의 3~4일 전): README "시연용 시드 데이터" 11단계대로(아이템은 판매 중 58~87이 남는다, 2026-12-01). 로컬 확인용 `nyangmeong_check`는 확인 뒤 DROP. 먼저 팀에 알린다(테스트 계정 201~216의 반려동물·글이 새 데이터로 바뀌고 가짜 장소 512곳이 지워진다), 공용 DB 전체 mysqldump 백업
+- 사람(공용 DB 적용, 발표 2026-12-08의 3~4일 전, 시연 영상 녹화 전에): README "시연용 시드 데이터" 11단계대로(주인공은 데모 회원 213, 7번은 랜딩 [회원 로그인]으로 확인)(아이템은 판매 중 58~87이 남는다, 2026-12-01). 로컬 확인용 `nyangmeong_check`는 확인 뒤 DROP. 먼저 팀에 알린다(테스트 계정 201~216의 반려동물·글이 새 데이터로 바뀌고 가짜 장소 512곳이 지워진다), 공용 DB 전체 mysqldump 백업
 - 정하기(사람): 남긴 테스트 계정 닉네임(냥멍44975548·bbbbbbbbbb·냥멍TEST·dev60 등)이 주인공 알림·댓글에 보인다. 시연 전에 바꿀지
 - 도메인별 시드 확인 요청(PR에서): member YAY, pet·expense SJM, health JAJ, community·support KSJ
 - 정리(사람): 로컬 확인용 DB `nyangmeong_demo_seed`·`nyangmeong_seedcheck`와 로컬에 받은 공용 DB 덤프(암호문 있음)를 지운다

@@ -6,7 +6,7 @@ import com.nyangmeong.seed.core.World.Activity;
 
 /**
  * [시연 페르소나]
- * - 주인공(회원 1)과 엑스트라. 남긴 회원(keptSn)은 계정을 그대로 두고 반려동물·활동만 넣는다
+ * - 주인공(랜딩 [회원 로그인] 데모 회원 213)과 엑스트라. 남긴 회원(keptSn)은 계정을 그대로 두고 반려동물·활동만 넣는다
  * - 나이·품종·체중·질환이 건강기록·가계부·글과 서로 맞게 정한다(HealthSeeder·ExpenseSeeder·CommunitySeeder가 key로 찾는다)
  * - 지역은 팀 실제 데이터와 같은 전주시 동네
  */
@@ -34,7 +34,8 @@ final class People {
 
     static final String SGG = "전주시";
 
-    static final PersonPlan PERSONA = new PersonPlan("persona", 1L, "콩이네", null, 0, Activity.HEAVY, "덕진동",
+    /** 주인공 : 랜딩 데모 회원(213). joinedDays는 가입일을 그만큼 앞으로 당기는 값(실제 가입이 늦어 기록이 잘리지 않게, 사람 2026-12-03) */
+    static final PersonPlan PERSONA = new PersonPlan("persona", 213L, "콩이네", null, 200, Activity.HEAVY, "덕진동",
             List.of(new PetPlan("kong", "콩이", true, "말티즈", null, true, 11 * 12 + 2, 3.5, 3.4, null, true, "흰색",
                     "겁이 많지만 안기는 걸 제일 좋아해요. 산책은 짧게 자주 가요.", null, "슬개골 탈구 2기(왼쪽 뒷다리)", 150),
                     new PetPlan("bori", "보리", true, "웰시 코기", null, false, 3 * 12 + 4, 14.2, 13.3, 12.5, true, "황색",
@@ -89,7 +90,8 @@ final class People {
             new PersonPlan("t212", 212L, null, null, 0, Activity.LIGHT, "서신동",
                     List.of(new PetPlan("lulu", "루루", false, "페르시안", null, false, 8 * 12, 4.4, 4.4, null, true, "흰색",
                             "눈물이 많아서 매일 닦아 줘요.", null, null, 3))),
-            new PersonPlan("t213", 213L, null, null, 0, Activity.LIGHT, "금암동",
+            // 회원 1(tester) : 예전 주인공. 주인공을 213으로 옮기며 213의 포도를 받았다(사람 2026-12-03)
+            new PersonPlan("t213", 1L, null, null, 0, Activity.LIGHT, "금암동",
                     List.of(new PetPlan("podo", "포도", false, "브리티시 숏헤어", null, true, 13, 3.9, 4.1, null, false, "회색",
                             "새로 온 아기 고양이예요.", null, null, 2))),
             new PersonPlan("t214", 214L, null, null, 0, Activity.LIGHT, "송천1동",

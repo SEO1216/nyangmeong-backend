@@ -18,6 +18,7 @@ import com.nyangmeong.global.error.ErrorCode;
 import com.nyangmeong.global.notification.CertificationMailEvent;
 import com.nyangmeong.global.notification.EventPublisher;
 import com.nyangmeong.global.notification.NotificationEvent;
+import com.nyangmeong.global.notification.NotificationHideEvent;
 import com.nyangmeong.global.notification.NotificationType;
 import com.nyangmeong.global.security.crypto.FieldCryptoService;
 import com.nyangmeong.global.security.crypto.TokenHashUtil;
@@ -204,6 +205,17 @@ public class CaregiverInvitationService {
     }
 
     /**
+     * 대기 중이고 만료 전인 초대의 받는 사람인지 (초대 대상 반려동물 기준, getInvitation과 같은 판정)
+     */
+    @Transactional(readOnly = true)
+    public boolean isPendingInvitationRecipient(Long mbrSn, Long petSn) {
+        LocalDateTime now = LocalDateTime.now();
+        return invitationMapper.selectInvitationsByTargetPet(petSn).stream()
+                .anyMatch(invitation -> effectiveStatus(invitation, now) == InvitationStatus.PENDING
+                        && isInvitedMember(mbrSn, invitation));
+    }
+
+    /**
      * 공동양육 초대 수락
      */
     @Transactional
@@ -257,7 +269,8 @@ public class CaregiverInvitationService {
 
     /**
      * 보낸 공동양육 초대 취소 (대기 중인 초대만)
-     * - 받는 사람 알림은 새로 보내지 않는다. 알림을 눌러 상세를 열면 취소 상태로 보인다
+     * - 새 알림은 보내지 않고, 회원에게 보낸 초대면 받은 사람의 초대 알림을 숨긴다 (읽음 여부 무관, 메일은 회수하지 않는다)
+     * - 알림 도메인이 위층이라 서비스를 부르지 않고 숨김 이벤트를 발행한다
      */
     @Transactional
     public void cancelInvitation(Long mbrSn, Long jntBrupInvtnSn) {
@@ -278,6 +291,9 @@ public class CaregiverInvitationService {
             throw new CustomException(ErrorCode.CAREGIVER_INVITATION_ALREADY_PROCESSED);
         }
         insertHistory(jntBrupInvtnSn, mbrSn, InvitationStatus.PENDING, InvitationStatus.CANCELED);
+        if (invitation.getRcvrMbrSn() != null) {
+            eventPublisher.publish(new NotificationHideEvent(invitation.getRcvrMbrSn(), INVITATION_PATH + jntBrupInvtnSn));
+        }
     }
 
     /**

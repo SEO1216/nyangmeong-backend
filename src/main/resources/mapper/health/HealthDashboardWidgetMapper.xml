@@ -25,15 +25,32 @@
           LEFT JOIN MBR_DSHBD_WDGT W
             ON W.DSHBD_WDGT_CD = C.COM_CD
            AND W.MBR_SN = #{mbrSn}
+           AND W.PET_SN = #{petSn}
          WHERE C.USE_YN = 'Y'
          ORDER BY (W.SORT_SEQ IS NULL), COALESCE(W.SORT_SEQ, C.SORT_SEQ), C.SORT_SEQ
     </select>
 
+    <select id="existsByMember" resultType="boolean">
+        /* 건강기록 대시보드 항목 저장 여부(회원) */
+        SELECT EXISTS (
+               SELECT 1
+                 FROM MBR_DSHBD_WDGT
+                WHERE MBR_SN = #{mbrSn}
+               )
+    </select>
+
     <insert id="upsertWidget">
         /* 건강기록 대시보드 항목 저장 */
-        INSERT INTO MBR_DSHBD_WDGT (MBR_SN, DSHBD_WDGT_CD, INDCT_YN, SORT_SEQ)
-        VALUES (#{mbrSn}, #{dshbdWdgtCd}, #{indctYn}, #{sortSeq})
+        INSERT INTO MBR_DSHBD_WDGT (MBR_SN, PET_SN, DSHBD_WDGT_CD, INDCT_YN, SORT_SEQ)
+        VALUES (#{mbrSn}, #{petSn}, #{dshbdWdgtCd}, #{indctYn}, #{sortSeq})
         ON DUPLICATE KEY UPDATE INDCT_YN = VALUES(INDCT_YN), SORT_SEQ = VALUES(SORT_SEQ)
     </insert>
+
+    <!-- DEL_YN 이 없는 설정 테이블이라 물리 삭제(반려동물 삭제 때) -->
+    <delete id="deleteByPetSn">
+        /* 반려동물의 건강기록 대시보드 항목 삭제 */
+        DELETE FROM MBR_DSHBD_WDGT
+         WHERE PET_SN = #{petSn}
+    </delete>
 
 </mapper>

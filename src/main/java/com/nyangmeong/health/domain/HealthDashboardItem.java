@@ -1,7 +1,9 @@
 package com.nyangmeong.health.domain;
 
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * [건강기록 대시보드 항목 코드]
@@ -22,6 +24,9 @@ public enum HealthDashboardItem {
     VACC("HLTC0095"),
     CARE("HLTC0096");
 
+    /** 튜토리얼 추천 항목 : 체중·식사량·음수량 (프론트 widgetItems.js RECOMMENDED_IDS 와 같게 유지) */
+    private static final Set<HealthDashboardItem> RECOMMENDED = EnumSet.of(WEIGHT, MEAL, WATER);
+
     private final String code;
 
     HealthDashboardItem(String code) {
@@ -41,5 +46,12 @@ public enum HealthDashboardItem {
      */
     public static Optional<HealthDashboardItem> of(String code) {
         return Arrays.stream(values()).filter(item -> item.is(code)).findFirst();
+    }
+
+    /**
+     * 튜토리얼 추천 항목 여부
+     */
+    public static boolean isRecommended(String code) {
+        return of(code).map(RECOMMENDED::contains).orElse(false);
     }
 }

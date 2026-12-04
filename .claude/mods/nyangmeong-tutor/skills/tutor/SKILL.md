@@ -64,6 +64,13 @@ description: 냥멍케어 코드 튜터. AI가 짠 우리 코드를 다시 파�
    - 단계 하나 = 박스 1~3개, 박스 순서대로. 모든 박스가 정확히 한 단계에 들어간다(빠지거나 겹치면 도구가 거절한다).
    - `name`: 6자 이내, 하는 일을 명사로(예: `화면 입력`, `API 요청`, `서버 검사`, `DB 저장`, `후처리`). 레일 폭이 좁아 길면 잘린다. `lane`: 그 단계의 주 레인.
    - `desc`: 그 단계가 하는 일 한 줄. `branch`: 그 단계의 갈림길 한 줄(있을 때만, 예: `400 칸별 오류 → ① 줄마다 표시`).
+   - `io`: 가운데 층. 그 단계에 들어오는 것·나가는 것. 코드 박스 위에 칸으로 보이고, 칸 이름은 영어(`Input` · `Body` · `Output` · `Error`)다. 단계마다 넣는다(첫 단계가 사용자 행동뿐이면 빼도 된다).
+     - 저장소를 넘는 단계는 `kind: 'http'`. `head`는 메서드와 경로(`POST /api/health-logs`), `in`은 쿼리·경로 값·헤더(`petSn (query)`, `Cookie`), `body`는 요청 바디(POST·PUT·PATCH만, GET은 비운다), `out`은 응답 바디, `fail`은 실패 상태 코드(`400 칸별 오류 · 404 없는 반려동물`).
+     - `body`는 JSON 문자열로 준다(`{"petSn":3,"memo":"산책"}`). 패널이 2칸 들여쓰기로 펴서 한 줄씩 보여 주고, 긴 줄은 자르지 않고 줄바꿈한다. 칸은 줄이지 않고 코드에서 읽은 DTO 칸을 모두 쓴다. 값은 예시 값이다.
+     - 응답 바디 `out`은 한 줄로 줘도 된다(JSON 또는 `{ status: "success", data: [ { aiCnvrsRoomSn: 12, cnvrsTtl: "산책 기록" } ] }`). `{ }`·`[ ]`가 들어 있으면 패널이 괄호·쉼표마다 줄바꿈하고 2칸씩 들여 써서 칸마다 한 줄로 보여 준다. 공통 감싸기(`ApiResponse`의 timestamp·status·httpCode·message)는 한 번만 보여 주고, 그 뒤 단계부터는 `data`만 쓴다.
+     - 같은 저장소 안은 `kind: 'call'`. `head`는 `메서드(인자)`, `in`은 넘기는 값, `out`은 돌려받는 값, `fail`은 던지는 예외(있을 때만). `body`는 쓰지 않는다.
+     - Mapper SQL 단계는 `kind: 'sql'`. `head`는 SQL 종류와 테이블(`INSERT HLTH_LOG`), `in`은 핵심 조건(`PET_SN`, `DEL_YN = 'N'`), `out`은 돌려받는 것(행 목록·바뀐 행 수).
+     - 칸 이름은 이번에 읽은 코드에서만 쓴다. DTO 칸 이름은 Read로 확인한다. 모르면 그 칸을 비운다.
 6. `tutor_chain`을 한 번 부른다. 그 뒤 채팅에는 3줄만 쓴다: 단계 이름 나열(`화면 입력 → API 요청 → …`), 넘나드는 저장소, 갈림길 수. 그리고 "준비되면 '다음'이라고 하세요."
 
 ## 5. 단계 하나씩 읽기
@@ -72,6 +79,8 @@ description: 냥멍케어 코드 튜터. AI가 짠 우리 코드를 다시 파�
 
 ```
 단계 2/5 · API 요청 (②③)
+
+Input: petSn (query) · Body: memo, tags → Output: logSn (가운데 층과 같게 칸 이름만 짧게, io 없는 단계는 이 줄을 뺀다)
 
 이렇게 읽으세요
 - [useRouteCountdown.js:18](C:/Users/.../useRouteCountdown.js#L18): 1초마다 숫자를 하나씩 줄인다

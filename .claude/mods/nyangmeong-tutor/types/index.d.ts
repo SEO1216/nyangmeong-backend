@@ -19,6 +19,24 @@ export type ChainBox = {
   error?: string
 }
 
+export type IoKind = 'http' | 'call' | 'sql'
+
+/** 가운데 층: 단계에 들어오는 것·나가는 것 */
+export type StageIo = {
+  /** http: 저장소를 넘는 요청, call: 같은 저장소 안 호출, sql: DB 쿼리 */
+  kind: IoKind
+  /** http면 "POST /api/...", call이면 "메서드(인자)", sql이면 "INSERT HLTH_LOG" */
+  head: string
+  /** 들어오는 것(쿼리·경로 값·넘기는 값·WHERE 조건) */
+  in?: string
+  /** http 요청 바디. JSON이면 펴서 줄마다 보인다 */
+  body?: string
+  /** 나가는 것(응답·돌려받는 값·바뀐 행) */
+  out?: string
+  /** 실패(상태 코드·예외) */
+  fail?: string
+}
+
 /** 큰 흐름 한 단계: 박스 1개 이상을 묶는다 */
 export type ChainStage = {
   name: string
@@ -29,6 +47,8 @@ export type ChainStage = {
   desc?: string
   /** 갈림길 한 줄 */
   branch?: string
+  /** 가운데 층(들어옴·나감·실패). 없으면 그리지 않는다 */
+  io?: StageIo
 }
 
 export type Chain = {

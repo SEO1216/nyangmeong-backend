@@ -167,20 +167,12 @@ public class CheckupService {
         CheckupResponse current = getOwn(petSn, ckupRcdSn);
         String actorId = String.valueOf(mbrSn);
 
-        Long targetPetSn = req.petSn() != null ? req.petSn() : petSn;
-        boolean isPetChanged = !targetPetSn.equals(petSn);
-        if (isPetChanged) {
-            petAuthorizer.checkCaregiver(mbrSn, targetPetSn);
-        }
-        LocalDate targetYmd = req.ckupYmd() != null ? req.ckupYmd() : current.getCkupYmd();
-        boolean isYmdChanged = req.ckupYmd() != null && !req.ckupYmd().equals(current.getCkupYmd());
-
         String ckupTypeCd = current.getCkupTypeCd();
         if (req.ckupTypeCd() != null) {
-            checkType(req.ckupTypeCd());
+            checkType(req.ckupTypeCd(), "ckupTypeCd");
             ckupTypeCd = req.ckupTypeCd();
         }
-        String hsptlNm = req.hsptlNm() != null ? requiredText(req.hsptlNm()) : current.getHsptlNm();
+        String hsptlNm = req.hsptlNm() != null ? requiredText(req.hsptlNm(), "hsptlNm") : current.getHsptlNm();
 
         CheckupRecord record = new CheckupRecord();
         record.setCkupRcdSn(ckupRcdSn);
@@ -189,16 +181,12 @@ public class CheckupService {
         record.setHsptlNm(hsptlNm);
         record.setCkupCn(req.ckupCn() != null ? emptyToNull(req.ckupCn()) : current.getCkupCn());
         record.setCkupMemoCn(req.ckupMemoCn() != null ? emptyToNull(req.ckupMemoCn()) : current.getCkupMemoCn());
-        /** 검진일·반려동물이 바뀌면 바뀐 쪽의 같은 날짜 병원 일정으로 다시 연결 (원래 일정은 남김) */
-        if (isPetChanged || isYmdChanged) {
-            record.setSchdlSn(findOrCreateSchedule(targetPetSn, targetYmd, ckupTypeCd, hsptlNm, actorId));
-        }
         checkupMapper.updateCheckup(record, actorId);
-        if (isPetChanged) {
-            checkupMapper.updateLinkedCareItemsPet(ckupRcdSn, targetPetSn, actorId);
-            checkupMapper.updateLinkedRepeatPreventionsPet(ckupRcdSn, targetPetSn, actorId);
+        /** 검진일·반려동물은 연결 일정 수정에서만 바꾸고, 병원명·검진유형이 바뀌면 연결 일정에도 반영 (※신규 정책) */
+        if (!hsptlNm.equals(current.getHsptlNm()) || !ckupTypeCd.equals(current.getCkupTypeCd())) {
+            careScheduleMapper.updateScheduleHospital(record.getSchdlSn(), hsptlNm, ckupTypeCd, actorId);
         }
-        return getOwn(targetPetSn, ckupRcdSn);
+        return getOwn(petSn, ckupRcdSn);
     }
 
     /**
@@ -255,13 +243,14 @@ public class CheckupService {
      */
     private Long insert(Long mbrSn, Long petSn, ReceiptCheckupCommand command, CheckupSource source) {
         petAuthorizer.checkCaregiver(mbrSn, petSn);
-        String hsptlNm = requiredText(command.hsptlNm());
-        checkType(command.ckupTypeCd());
+        String hsptlNm = requiredText(command.hsptlNm(), directField(source, "hsptlNm"));
+        checkType(command.ckupTypeCd(), directField(source, "ckupTypeCd"));
         String actorId = String.valueOf(mbrSn);
 
         Long schdlSn;
         if (command.schdlSn() != null) {
-            schdlSn = moveAndLinkSchedule(petSn, command.schdlSn(), command.ckupYmd(), actorId);
+            schdlSn = moveAndLinkSchedule(petSn, command.schdlSn(), command.ckupYmd(), actorId,
+                    directField(source, "schdlSn"));
         } else {
             schdlSn = findOrCreateSchedule(petSn, command.ckupYmd(), command.ckupTypeCd(), hsptlNm, actorId);
         }
@@ -279,18 +268,27 @@ public class CheckupService {
         record.setMdfrId(actorId);
         checkupMapper.insertCheckup(record);
         checkupMapper.insertStatusHistory(record.getCkupRcdSn(), mbrSn, null, CheckupStatus.COMPLETED.getCode());
+        /** 이미 있던 일정에 연결돼도 일정의 병원명·검진유형을 검진기록 값으로 맞춤 (※신규 정책) */
+        careScheduleMapper.updateScheduleHospital(schdlSn, hsptlNm, command.ckupTypeCd(), actorId);
         /** 검진기록 등록 포인트 : 기간·중복은 PointService 가 판단. 수정에서는 주지 않는다 (FN-MYP-020-08) */
         pointService.earnCheckupPoint(petSn, command.ckupYmd());
         return record.getCkupRcdSn();
     }
 
     /**
-     * [옮겨 연결하기] 대상 일정 검사 후 일정 날짜를 검진일로 옮긴다 (시각·병원명·검진유형 유지)
+     * 400 data에 담을 칸 이름 : 직접 등록만 요청 칸 이름과 같다. 영수증 저장은 칸 이름(pets[i]…)이 달라 비운다
      */
-    private Long moveAndLinkSchedule(Long petSn, Long schdlSn, LocalDate ymd, String actorId) {
+    private static String[] directField(CheckupSource source, String field) {
+        return source == CheckupSource.DIRECT ? new String[] {field} : new String[0];
+    }
+
+    /**
+     * [옮겨 연결하기] 대상 일정 검사 후 일정 날짜를 검진일로 옮긴다 (시각 유지)
+     */
+    private Long moveAndLinkSchedule(Long petSn, Long schdlSn, LocalDate ymd, String actorId, String... fields) {
         Schedule schedule = movableSchedule(petSn, schdlSn, ymd);
         if (schedule == null) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, fields);
         }
         LocalDateTime moved = "Y".equals(schedule.getHrInptYn()) ? ymd.atTime(schedule.getSchdlDt().toLocalTime())
                 : ymd.atStartOfDay();
@@ -319,16 +317,19 @@ public class CheckupService {
         return schedule;
     }
 
-    private void checkType(String ckupTypeCd) {
+    /**
+     * 검진유형 코드 검사 : fields는 400 data에 담을 칸 이름
+     */
+    private void checkType(String ckupTypeCd, String... fields) {
         if (!careScheduleMapper.existsChildCode(HealthCodeGroup.CHECKUP_TYPE.getCode(), ckupTypeCd)) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, fields);
         }
     }
 
-    private String requiredText(String value) {
+    private String requiredText(String value, String... fields) {
         String text = emptyToNull(value);
         if (text == null) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, fields);
         }
         return text;
     }

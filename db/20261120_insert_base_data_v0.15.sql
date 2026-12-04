@@ -1,7 +1,7 @@
 -- =====================================================================
 -- 냥멍케어 기준 데이터 v0.15 (2026-11-20)  |  공통코드 + 케어미션 마스터
 -- 대상 DDL : 20261120_create_tables_v0.15.sql  (테이블 COM_CD, CARE_MSN, AI_ROUT_MPNG, KWRD_DICT)
--- 범위     : [1] 공통코드 그룹 79개 전체 (347개 코드)  [2] 케어미션 마스터 21건  [3] AI 라우팅 매핑 45건  [4] 키워드 사전 94건
+-- 범위     : [1] 공통코드 그룹 79개 전체 (348개 코드)  [2] 케어미션 마스터 21건  [3] AI 라우팅 매핑 45건  [4] 키워드 사전 94건
 -- 원천     : 기준 데이터 v0.14(db/archive/v0.14/) 본문(v0.14 변경 절의 기준 데이터 항목이 모두 들어 있다) 위에 아래 "v0.14 → v0.15 변경"을 더한 것
 --            새 코드는 기존 DB와 COM_CD_SN이 같도록 공용 DB에 실행한 순서대로 파일 끝에 둔다
 -- 채번 규칙: 그룹 = 도메인3자 + G + 2자리(ERD 그대로) / 코드 = 도메인3자 + C + 4자리
@@ -14,6 +14,16 @@
 -- =====================================================================
 -- v0.14 → v0.15 변경 (기존 DB에 실행할 SQL. 공용 DB에는 이 절의 SQL만 실행한다, docs/convention/shared-files.md)
 -- =====================================================================
+-- v0.15 (1) 연동변경유형 회원 파기 해제 코드 (2026-11-24, SJM, 근거: 팀 회의 결정 "탈퇴 회원 파기 시 반려동물 일괄 삭제"로 요구사항 09-21 "주양육자 탈퇴 시 보류" 대체, SCR-MYP-002). 공동양육자인 회원이 파기돼 연동이 해제될 때 BRUP_LINK_STTS_HSTRY.LINK_CHG_TYPE_CD에 쓴다
+--   SET NAMES utf8mb4;
+--   INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT_SEQ`) VALUES ((SELECT p.`COM_CD_SN` FROM (SELECT `COM_CD_SN` FROM `COM_CD` WHERE `COM_CD`='PETG07') p),'PETC0036','회원 파기 해제','공동양육자인 회원이 파기될 때 그 연동 자동 해제(MemberPurgeService 연결 후, 요구사항 09-21 대체)',50);
+-- v0.15 (2) 배치구분 감사 로그 정리 코드 (2026-11-26, LJS, 근거: 사람 결정 2026-11-26 "감사 로그 30일 보관 후 삭제", FN-ADM-114-04 영구 보관 → 30일). 감사 로그 정리 배치(AuditLogPurgeJob) 실행 이력의 BTCH_EXCN_HSTRY.BTCH_SE_CD에 쓴다
+--   SET NAMES utf8mb4;
+--   INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT_SEQ`) VALUES ((SELECT p.`COM_CD_SN` FROM (SELECT `COM_CD_SN` FROM `COM_CD` WHERE `COM_CD`='SYSG02') p),'SYSC0034','감사 로그 정리','global/AuditLogPurgeJob, 30일 지난 MNGR_TASK_LOG 삭제(FN-ADM-114-04)',120);
+-- v0.15 (3) AI 라우팅 매핑 플레이스 행·펫돌봄 화면 이름 (2026-12-01, LJS, 근거: 2026-11-10 결정 "플레이스 행 지시어는 플레이스만, 탭은 탭 행이 맡는다", AI매니저 기능명세서 v0.17 FN-AIM-004-01·09, 메뉴명 우리동네 펫돌봄 → 펫돌봄 KSJ 프론트 3086065b). 순서(PRRT_SEQ)는 관리자 라우팅 매핑표(SCR-ADM-080)에서 바뀔 수 있어 화면 ID와 화면 이름으로 행을 찾는다. 관리자 화면에서 값만 이미 고친 행이면 결과가 같다
+--   SET NAMES utf8mb4;
+--   UPDATE `AI_ROUT_MPNG` SET `INST_KWRD_CN`='플레이스', `SCRN_PARAM_CN`=NULL, `RMRK_CN`='칩 ③. 탭은 아래 탭 행(미용·용품·동반·호텔)이 맡는다' WHERE `SCRN_ID`='SCR-HOS-001' AND `TRGT_SCRN_NM`='플레이스 (키워드에 따라 탭)';
+--   UPDATE `AI_ROUT_MPNG` SET `TRGT_SCRN_NM`='펫돌봄' WHERE `SCRN_ID`='SCR-CMU-004' AND `TRGT_SCRN_NM`='우리동네 펫돌봄';
 SET NAMES utf8mb4;
 START TRANSACTION;
 
@@ -567,6 +577,10 @@ INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT
 -- ■ AIM 사전용도 — v0.14 추가: 금칙어·금칙어 예외 (v0.14 (25))
 INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT_SEQ`) VALUES ((SELECT p.`COM_CD_SN` FROM (SELECT `COM_CD_SN` FROM `COM_CD` WHERE `COM_CD`='AIMG10') p),'AIMC0041','금칙어','커뮤니티·문의·채팅 입력 욕설 검사(global/validation/ProfanityFilter). 한 행이 한 단어',110);
 INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT_SEQ`) VALUES ((SELECT p.`COM_CD_SN` FROM (SELECT `COM_CD_SN` FROM `COM_CD` WHERE `COM_CD`='AIMG10') p),'AIMC0042','금칙어 예외','금칙어를 포함하지만 일상어인 단어. 검사 전에 글에서 지운다',120);
+-- ■ PET 마이페이지(반려동물) — v0.15 추가: 연동변경유형 회원 파기 해제 (v0.15 (1))
+INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT_SEQ`) VALUES ((SELECT p.`COM_CD_SN` FROM (SELECT `COM_CD_SN` FROM `COM_CD` WHERE `COM_CD`='PETG07') p),'PETC0036','회원 파기 해제','공동양육자인 회원이 파기될 때 그 연동 자동 해제(MemberPurgeService 연결 후, 요구사항 09-21 대체)',50);
+-- ■ SYS 배치구분 — v0.15 추가: 감사 로그 정리 (v0.15 (2))
+INSERT INTO `COM_CD` (`COM_CD_PRNT_SN`,`COM_CD`,`COM_CD_NM`,`COM_CD_EXPLN`,`SORT_SEQ`) VALUES ((SELECT p.`COM_CD_SN` FROM (SELECT `COM_CD_SN` FROM `COM_CD` WHERE `COM_CD`='SYSG02') p),'SYSC0034','감사 로그 정리','global/AuditLogPurgeJob, 30일 지난 MNGR_TASK_LOG 삭제(FN-ADM-114-04)',120);
 
 -- =====================================================================
 -- [2] 케어미션 마스터 (CARE_MSN) — 20261027_02_update_care_msn_and_ckup_pnt 의 최종 상태
@@ -603,7 +617,7 @@ INSERT INTO `CARE_MSN` (`MSN_POOL_CD`,`MSN_NM`,`CMPN_PNT`,`ACHV_CRTR_NMTM`,`MVMN
 INSERT INTO `AI_ROUT_MPNG` (`DOMN_NM`,`TRGT_SCRN_NM`,`SCRN_ID`,`SCRN_PARAM_CN`,`INST_KWRD_CN`,`MVMN_MTHD_CD`,`RPRS_CHIP_YN`,`PRRT_SEQ`,`RMRK_CN`) VALUES
   ('HLT','종합 건강기록','SCR-HLT-011',NULL,'건강기록, 종합 건강기록, 건강 종합, 건강 이력, 우리 애 상태','AIMC0032','Y',10,'칩 ①. 건강기록 진입 첫 화면(뎁스2 최상단). 조회 전용. v0.3: SCR-HLT-001(09-04 폐지) → 011'),
   ('HOS','플레이스 — 병원 탭','SCR-HOS-001','cat=hospital','병원, 동물병원, 진료, 아파, 병원 찾아줘','AIMC0032','Y',20,'칩 ②. 08-17 동물병원 → 플레이스 통합'),
-  ('HOS','플레이스 (키워드에 따라 탭)','SCR-HOS-001','cat=…','플레이스, 미용, 용품, 호텔, 동반','AIMC0032','Y',30,'칩 ③. 탭 파라미터는 아래 행 참조'),
+  ('HOS','플레이스 (키워드에 따라 탭)','SCR-HOS-001',NULL,'플레이스','AIMC0032','Y',30,'칩 ③. 탭은 아래 탭 행(미용·용품·동반·호텔)이 맡는다'),
   ('CMU','펫이야기 목록','SCR-CMU-001-01',NULL,'커뮤니티, 게시판, 펫이야기, 글 보고 싶어','AIMC0032','Y',40,'칩 ④. 커뮤니티 1차 메뉴 첫 화면'),
   ('MYP','마이페이지 홈','SCR-MYP-001',NULL,'마이페이지, 내 정보, 내 페이지','AIMC0032','Y',50,'칩 ⑤'),
   ('MYP','픽셀 캐릭터 관리','SCR-MYP-010',NULL,'캐릭터, 픽셀, 꾸미기, 아이템','AIMC0032','Y',60,'칩 ⑥. MYP v0.4에서 ID 공란 해소'),
@@ -625,7 +639,7 @@ INSERT INTO `AI_ROUT_MPNG` (`DOMN_NM`,`TRGT_SCRN_NM`,`SCRN_ID`,`SCRN_PARAM_CN`,`
   ('CMU','펫이야기 글 상세','SCR-CMU-001-02',NULL,NULL,'AIMC0034','N',220,'특정 글 지정은 데이터 컨텍스트 — 미수용'),
   ('CMU','실종센터','SCR-CMU-002',NULL,'실종, 잃어버렸어, 실종센터, 찾아주세요, 제보','AIMC0032','N',230,NULL),
   ('CMU','펫뉴스','SCR-CMU-003-01',NULL,'뉴스, 펫뉴스, 소식','AIMC0032','N',240,NULL),
-  ('CMU','우리동네 펫돌봄','SCR-CMU-004',NULL,'펫돌봄, 돌봄, 펫시터, 산책 도우미, 맡아주실 분','AIMC0032','N',250,'REQ-CMU-009 개정(09-15). 구 지시어 ''산책 도우미''도 함께 매핑'),
+  ('CMU','펫돌봄','SCR-CMU-004',NULL,'펫돌봄, 돌봄, 펫시터, 산책 도우미, 맡아주실 분','AIMC0032','N',250,'REQ-CMU-009 개정(09-15). 구 지시어 ''산책 도우미''도 함께 매핑'),
   ('MYP','반려동물 등록·수정','SCR-MYP-002',NULL,'반려동물 등록, 프로필 등록, 우리 애 정보','AIMC0032','N',260,'SCR-MYP-003(상세)은 목록 경유 — 매핑 제외'),
   ('MYP','공동양육 관리','SCR-MYP-004',NULL,'공동양육, 같이 키우, 초대','AIMC0032','N',270,'SCR-MYP-005·006은 하위 단계 — 매핑 제외'),
   ('MYP','픽셀 캐릭터 상세','SCR-MYP-011',NULL,NULL,'AIMC0034','N',280,'SCR-MYP-010 경유. 캐릭터 완료 알림의 이동 대상'),
@@ -733,4 +747,4 @@ INSERT INTO `KWRD_DICT` (`DICT_USG_CD`,`KWRD_CLSF_NM`,`ARTCL_NM`,`KWRD_CN`,`SORT
   ('AIMC0042','금칙어 예외','일상어','시발점',10,'출발점을 뜻하는 말'),('AIMC0042','금칙어 예외','일상어','병신년',20,'간지 해 이름'),('AIMC0042','금칙어 예외','일상어','시바견',30,'견종'),('AIMC0042','금칙어 예외','일상어','시바이누',40,'견종');
 
 COMMIT;
--- 합계: 공통코드 그룹 79건 + 코드 347건 = 426건, 케어미션 21건, AI 라우팅 매핑 45건, 키워드 사전 94건
+-- 합계: 공통코드 그룹 79건 + 코드 348건 = 427건, 케어미션 21건, AI 라우팅 매핑 45건, 키워드 사전 94건

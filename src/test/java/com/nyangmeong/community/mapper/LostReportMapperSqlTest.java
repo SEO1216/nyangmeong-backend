@@ -50,6 +50,34 @@ class LostReportMapperSqlTest {
                 .getBoundSql(param).getSql().replaceAll("\\s+", " ").strip();
     }
 
+    private String listSql(String keyword) {
+        Map<String, Object> param = new HashMap<>();
+        param.put("mbrSn", 1L);
+        param.put("keyword", keyword);
+        param.put("pstSttsCd", "CMUC0003");
+        param.put("missingCd", MISSING);
+        param.put("foundCd", FOUND);
+        param.put("expiredCd", EXPIRED);
+        param.put("mineYn", false);
+        return configuration.getMappedStatement("com.nyangmeong.community.mapper.LostReportMapper.selectList")
+                .getBoundSql(param).getSql().replaceAll("\\s+", " ").strip();
+    }
+
+    @Test
+    void 검색어를_주면_제목도_찾는다() {
+        String where = listSql("보리").substring(listSql("보리").indexOf("WHERE"));
+
+        assertThat(where).contains("OR L.CHRC_CN LIKE CONCAT('%', ?, '%')")
+                .contains("OR P.PST_TTL LIKE CONCAT('%', ?, '%'))");
+    }
+
+    @Test
+    void 검색어가_없으면_제목_조건도_없다() {
+        String where = listSql(null).substring(listSql(null).indexOf("WHERE"));
+
+        assertThat(where).doesNotContain("P.PST_TTL LIKE");
+    }
+
     @Test
     void 전체는_상태_조건_없이_최신순() {
         assertThat(whereOf(null)).doesNotContain("LOST_TPOF_STTS_CD").contains("P.PST_STTS_CD = ?")
@@ -65,6 +93,18 @@ class LostReportMapperSqlTest {
     @Test
     void 실종은_기간_안의_글만() {
         assertThat(whereOf(MISSING)).contains("L.LOST_TPOF_STTS_CD = ? AND L.EXPRY_CRTR_DT >= NOW()");
+    }
+
+    @Test
+    void 목록은_남의_찾았어요_글도_이름을_주고_나머지는_비운다() {
+        String hidden = "CASE WHEN (L.LOST_TPOF_STTS_CD = ? AND P.MBR_SN != ?) THEN NULL";
+        String sql = listSql(null);
+
+        assertThat(sql).contains(", L.PET_NM ").doesNotContain(hidden + " ELSE L.PET_NM");
+        assertThat(sql).contains(hidden + " ELSE L.PET_SE_CD END AS PET_SE_CD")
+                .contains(hidden + " ELSE L.COLR_NM END AS COLR_NM")
+                .contains(hidden + " ELSE L.CHRC_CN END AS CHRC_CN")
+                .contains(hidden + " ELSE COALESCE(V.VRTY_NM, L.VRTY_DRCT_INPT_NM) END AS VRTY_NM");
     }
 
     @Test

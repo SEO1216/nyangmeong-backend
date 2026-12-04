@@ -9,6 +9,7 @@ import org.springframework.transaction.event.TransactionalEventListener;
 import com.nyangmeong.global.notification.CareScheduleAlarmEvent;
 import com.nyangmeong.global.notification.NoticeNotificationEvent;
 import com.nyangmeong.global.notification.NotificationEvent;
+import com.nyangmeong.global.notification.NotificationHideEvent;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +37,19 @@ public class NotificationEventListener {
             notificationService.create(event);
         } catch (RuntimeException e) {
             log.error("[Notification] 저장 실패 mbrSn={} type={}", event.mbrSn(), event.type(), e);
+        }
+    }
+
+    /**
+     * 인앱 알림 숨김 이벤트 수신
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    public void handle(NotificationHideEvent event) {
+        try {
+            notificationService.hideByPath(event.mbrSn(), event.mvmnPath());
+        } catch (RuntimeException e) {
+            log.error("[Notification] 숨김 실패 mbrSn={} mvmnPath={}", event.mbrSn(), event.mvmnPath(), e);
         }
     }
 

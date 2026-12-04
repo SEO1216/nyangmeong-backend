@@ -23,6 +23,7 @@ import com.nyangmeong.pet.dto.CaregiverInvitationCreateRequest;
 import com.nyangmeong.pet.dto.CaregiverInvitationCreateResult;
 import com.nyangmeong.pet.dto.CaregiverInvitationResponse;
 import com.nyangmeong.pet.dto.CaregiverInvitationSummary;
+import com.nyangmeong.pet.dto.ReceivedCaregiverInvitationSummary;
 import com.nyangmeong.pet.service.CaregiverInvitationService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -33,6 +34,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * [공동양육 초대 컨트롤러]
  * - 이메일 초대 발송·보낸 초대 (SCR-MYP-005 5-1·5-2)
+ * - 받은 초대 목록 (AI 도구 — 수락·거절 카드의 초대 번호)
  * - 받은 초대 상세·수락·거절 (SCR-MYP-005 5-3~5-6)
  */
 @RestController
@@ -43,6 +45,7 @@ public class CaregiverInvitationController {
     private final CaregiverInvitationService caregiverInvitationService;
 
     @Operation(summary = "공동양육 초대 발송")
+    @AiTool(name = "draft_caregiver_invitation", domain = "pet", kind = AiToolKind.CARD)
     @PostMapping
     public ResponseEntity<ApiResponse<?>> createInvitation(@AuthenticationPrincipal LoginMember me,
             @Valid @RequestBody CaregiverInvitationCreateRequest req, HttpServletRequest request) {
@@ -63,7 +66,16 @@ public class CaregiverInvitationController {
         return ResponseEntity.ok(ApiResponse.success(caregiverInvitationService.searchSentInvitations(me.id())));
     }
 
+    @Operation(summary = "받은 공동양육 초대 목록")
+    @AiTool(name = "list_received_caregiver_invitations", domain = "pet", kind = AiToolKind.READ)
+    @GetMapping("/received")
+    public ResponseEntity<ApiResponse<List<ReceivedCaregiverInvitationSummary>>> searchReceivedInvitations(
+            @AuthenticationPrincipal LoginMember me) {
+        return ResponseEntity.ok(ApiResponse.success(caregiverInvitationService.searchReceivedInvitations(me.id())));
+    }
+
     @Operation(summary = "받은 공동양육 초대 상세")
+    @AiTool(name = "get_caregiver_invitation", domain = "pet", kind = AiToolKind.READ)
     @GetMapping("/{jntBrupInvtnSn}")
     public ResponseEntity<ApiResponse<CaregiverInvitationResponse>> getInvitation(
             @AuthenticationPrincipal LoginMember me, @PathVariable Long jntBrupInvtnSn) {
@@ -71,6 +83,7 @@ public class CaregiverInvitationController {
     }
 
     @Operation(summary = "공동양육 초대 수락")
+    @AiTool(name = "accept_caregiver_invitation", domain = "pet", kind = AiToolKind.CARD)
     @PostMapping("/{jntBrupInvtnSn}/accept")
     public ResponseEntity<ApiResponse<?>> acceptInvitation(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long jntBrupInvtnSn, @Valid @RequestBody CaregiverInvitationAcceptRequest req,
@@ -86,6 +99,7 @@ public class CaregiverInvitationController {
     }
 
     @Operation(summary = "공동양육 초대 거절")
+    @AiTool(name = "reject_caregiver_invitation", domain = "pet", kind = AiToolKind.CARD)
     @PostMapping("/{jntBrupInvtnSn}/reject")
     public ResponseEntity<ApiResponse<Void>> rejectInvitation(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long jntBrupInvtnSn) {
@@ -94,6 +108,7 @@ public class CaregiverInvitationController {
     }
 
     @Operation(summary = "보낸 공동양육 초대 취소")
+    @AiTool(name = "cancel_caregiver_invitation", domain = "pet", kind = AiToolKind.CARD)
     @PostMapping("/{jntBrupInvtnSn}/cancel")
     public ResponseEntity<ApiResponse<Void>> cancelInvitation(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long jntBrupInvtnSn) {
@@ -102,6 +117,7 @@ public class CaregiverInvitationController {
     }
 
     @Operation(summary = "취소한 공동양육 초대 삭제")
+    @AiTool(name = "delete_caregiver_invitation", domain = "pet", kind = AiToolKind.CARD)
     @DeleteMapping("/{jntBrupInvtnSn}")
     public ResponseEntity<ApiResponse<Void>> deleteInvitation(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long jntBrupInvtnSn) {

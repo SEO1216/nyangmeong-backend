@@ -8,6 +8,11 @@
       "name": "limit-guard",
       "source": "./.claude/mods/limit-guard/",
       "description": "5시간 한도 85% 경고, 95% 에 핸드오프 마커 + 커밋, 푸시는 사람이 승인"
+    },
+    {
+      "name": "nyangmeong-tutor",
+      "source": "./.claude/mods/nyangmeong-tutor/",
+      "description": "코드 튜터: /tutor 로 큰 기능의 실제 코드 줄 박스 체인을 옆 패널에 띄우고 단계별로 읽는다"
     }
   ]
 }

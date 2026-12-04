@@ -18,15 +18,16 @@
 | PATCH | /admin/care-missions/{careMsnSn} | 케어미션 수정(보상 포인트·달성 기준 횟수·사용 여부 중 보낸 칸만, 미션명·풀·이동 경로는 안 바꿈, 감사 로그). 추가·삭제 API 없음(미션은 코드의 활동과 짝). 바꾼 값은 다음 날 00:00 출제부터 반영하고, 이미 출제된 미션은 출제 때 복사한 배점(`DAY_MSN.SCOR_PNT`)·달성 기준(`DAY_MSN.ACHV_CRTR_NMTM`)으로 진행·정산한다. 사용을 꺼도 이미 출제된 미션은 진행된다. 아무 칸도 없거나 범위 밖이면 400 INVALID_INPUT_VALUE, 없는 미션 404 CARE_MISSION_NOT_FOUND | ADM-071-02·03 | LJS | AdminCareMissionUpdateRequest | AdminCareMissionSummary |
 | GET | /breeds | 반려동물 구분별 품종 마스터 목록(`?petSeCd=`) | CMU-002-13, CMU-004-06·13, MYP-003-02 (기능 분배 3.1절 10번) | KSJ | - | List<BreedSummary> |
 | GET | /caregiver-invitations | 내가 보낸 공동양육 초대 목록(계정 전체, 취소 포함, 삭제한 초대 제외) | MYP-005-03 | SJM | - | List<CaregiverInvitationSummary> |
+| GET | /caregiver-invitations/received | 내가 받은 공동양육 초대 목록. 로그인 계정 이메일(HMAC)로 받은 초대 중 만료 전 대기중·삭제 안 된 것만, 최신 발송순. 수락·거절할 수 있는 초대만 나온다. AI 도구 `list_received_caregiver_invitations`(READ)가 수락·거절 카드의 초대 번호를 얻는 데 쓴다(2026-12-01, LJS 작성) | MYP-005-05 | SJM | - | List<ReceivedCaregiverInvitationSummary> |
 | GET | /caregiver-invitations/{jntBrupInvtnSn} | 받은 초대 상세. 로그인 회원 누구나. 대기중이고 로그인 이메일이 초대 이메일과 같을 때만 초대한 사람·대상 반려동물 카드, 아니면 상태와 가린 이메일만(만료·처리·취소 여부를 이메일보다 먼저 판단, 취소는 PETC0035로 내려가고 프론트가 "취소된 초대예요"를 보인다, 삭제한 초대는 404) | MYP-005-05·09·10 | SJM | - | CaregiverInvitationResponse |
 | GET | /items/{itemSn}/image | 아이템 이미지(로그인 회원, 판매 중 아이템) | MYP-010-14, MYP-011-02 | LJS | - | 이미지 파일 |
 | GET | /members/me/points | 보유 포인트, 이번 달 적립·사용 합계와 건수, 오늘 미션 요약(주양육 반려동물 전체) | MYP-001-03·04, MYP-011-05, MYP-020-01·09 | SJM | - | PointResponse |
 | GET | /pets | 내 반려동물 목록(주양육·공동양육, 역할·대표 여부·공동양육 인원 포함) | MYP-001-01, MYP-002-01~03, MYP-005-02, MYP-006-04, MYP-020-03 | SJM | - | List<PetSummary> |
 | GET | /pets/limit | 내 반려동물 한도. 운영 설정 반려동물 최대 수와 공동양육 포함 합계, 남은 자리. 프론트가 "모두 등록했어요"·"10마리" 안내 문구의 숫자를 이것으로 보인다 | MYP-003-01, MYP-005-05 | SJM | - | PetLimitResponse |
-| GET | /pets/main-shortcuts | 메인 반려동물별 바로가기. 양육 중인 반려동물(연동 중, 삭제 안 함) 전부를 양육관계 순서로, 코드(MANG02)는 보일 순서대로. 저장한 적 없거나 전부 숨겼으면 `[]`. 사용 안 하는 코드는 빠짐 | MAN-008 | LJS | - | List<PetShortcutSummary> |
+| GET | /pets/main-shortcuts | 메인 반려동물별 바로가기. 양육 중인 반려동물(연동 중, 삭제 안 함) 전부를 양육관계 순서로, 코드(MANG02)는 보일 순서대로. 저장한 적 없거나 전부 숨겼으면 `[]`(기본 바로가기 없음). 사용 안 하는 코드는 빠짐 | MAN-008 | LJS | - | List<PetShortcutSummary> |
 | GET | /pets/{petSn} | 반려동물 프로필 상세(수정 모달 채우기, 양육자 목록). 체중 잠금은 화면이 건강기록 API로 판단(`issues.md` API의 마이페이지 2번) | MYP-002-04, MYP-003-01 | SJM | - | PetResponse |
 | GET | /pets/{petSn}/caregivers | 공동양육자 목록. 주양육자가 첫 줄. 주양육자에게는 전원, 공동양육자에게는 주양육자와 본인 | MYP-004-01·03·04, MYP-006-04 | SJM | - | List<CaregiverSummary> |
-| GET | /pets/{petSn}/character-image | 캐릭터 이미지 `?part=full`(전신, 기본)·`face`(얼굴). 미생성·오류 확인 중이면 종별 기본 캐릭터. 착용 모습 대표 이미지가 있으면 그것, 없으면 맨몸 결과. `face`는 (96, 32)부터 320×320을 256×256으로 줄인 PNG | MYP-001-01, MYP-002-02, MYP-010-12·23 | LJS | - | 이미지 파일 |
+| GET | /pets/{petSn}/character-image | 캐릭터 이미지 `?part=full`(전신, 기본)·`face`(얼굴). 미생성·오류 확인 중이면 종별 기본 캐릭터. 착용 모습 대표 이미지가 있으면 그것, 없으면 맨몸 결과. `face`는 (96, 32)부터 320×320을 256×256으로 줄인 PNG. 양육자가 아니어도 그 반려동물이 대상인 대기 중·만료 전 초대의 받는 사람(로그인 이메일 일치, 삭제 안 된 초대·대상)은 `face`만 조회할 수 있고, 이때는 착용 이미지 없이 생성 결과 사진에서 자른 얼굴(미생성·오류 확인 중이면 종별 기본 얼굴)이다. `full`은 거절(`PET_ACCESS_DENIED`) | MYP-001-01, MYP-002-02, MYP-010-12·23 | LJS | - | 이미지 파일 |
 | GET | /pets/{petSn}/daily-missions | 그날의 케어미션 8개와 진행 상태. 쿼리 `msnCrtrYmd` | MYP-020-03·04 | SJM | - | List<DailyMissionSummary> |
 | GET | /pixel-characters | 내 캐릭터·공동양육 캐릭터 목록(캐릭터 없는 반려동물 포함, 생성 상태·오류 확인 중 표시) | MYP-010-02·03·07·12·23 | LJS | - | List<PixelCharacterSummary> |
 | GET | /pixel-characters/{pixelCharSn} | 꾸미기 상세. 결과 이미지·보유/착용 아이템·오류 문의 접수 여부 | MYP-010-10·13·14·23 | LJS | - | PixelCharacterResponse |
@@ -35,13 +36,13 @@
 | GET | /point-ledgers/months | 포인트 적립·사용 내역이 한 건 이상 있는 연월 목록(월 선택 창). 최신순, 미래 달 제외 | MYP-020-02 | SJM | - | List<PointLedgerMonthSummary> |
 | POST | /caregiver-invitations | 이메일로 공동양육 초대 발송. 대상 반려동물 여러 마리를 한 초대로 묶음. 가입 회원은 인앱 알림, 미가입은 메일. 고른 반려동물을 모두 검사해 충돌을 모아 409 오류 data에 CaregiverInvitationConflictResponse. 이미 가족이 하나라도 있으면 `CAREGIVER_ALREADY_LINKED`, 대기 초대만 있으면 `CAREGIVER_INVITATION_DUPLICATED`. 충돌이 있으면 초대를 만들지 않음. 만료일시는 지금부터 운영 설정 초대 유효 일수(`INVTN_VLD_DAY_CNT`, 기본 7)일 뒤이고 이미 보낸 초대는 바뀌지 않는다. 반려동물 수 때문에 초대 보내기를 막지 않는다 | MYP-005-01·02 | SJM | CaregiverInvitationCreateRequest | CaregiverInvitationResponse |
 | POST | /caregiver-invitations/{jntBrupInvtnSn}/accept | 초대 수락. 고른 반려동물만 연동하고 나머지는 반려동물별 거절. 지금 연동 중인 수(주양육+공동양육) + 고른 수가 운영 설정 반려동물 최대 수(`PET_MAX_CNT`, 기본 10)를 넘으면 400 `PET_LIMIT_EXCEEDED`(문구에 그 최대 수, data `{remainingPetCount}`)이고 아무것도 연동하지 않는다 | MYP-005-05 | SJM | CaregiverInvitationAcceptRequest | - |
-| POST | /caregiver-invitations/{jntBrupInvtnSn}/cancel | 보낸 초대 취소. 내가 보낸 만료 전 대기중 초대만 취소(상태 PETC0035, 이력 대기중→취소). 남이 보낸 초대 403 `CAREGIVER_INVITATION_NOT_SENDER`, 수락·거절한 초대와 동시 응답으로 못 바꾼 초대 409 `CAREGIVER_INVITATION_ALREADY_PROCESSED`, 이미 취소한 초대 409 `CAREGIVER_INVITATION_CANCELED`, 만료된 초대 400 `CAREGIVER_INVITATION_EXPIRED`. 받는 사람 알림은 새로 보내지 않는다. 취소 뒤 받는 쪽 수락·거절은 409 `CAREGIVER_INVITATION_CANCELED` | MYP-005-03 | SJM | - | - |
+| POST | /caregiver-invitations/{jntBrupInvtnSn}/cancel | 보낸 초대 취소. 내가 보낸 만료 전 대기중 초대만 취소(상태 PETC0035, 이력 대기중→취소). 남이 보낸 초대 403 `CAREGIVER_INVITATION_NOT_SENDER`, 수락·거절한 초대와 동시 응답으로 못 바꾼 초대 409 `CAREGIVER_INVITATION_ALREADY_PROCESSED`, 이미 취소한 초대 409 `CAREGIVER_INVITATION_CANCELED`, 만료된 초대 400 `CAREGIVER_INVITATION_EXPIRED`. 받는 사람 알림은 새로 보내지 않는다. 받는 사람의 초대 인앱 알림은 숨긴다(읽음 여부 무관). 메일은 회수하지 않는다. 취소 뒤 받는 쪽 수락·거절은 409 `CAREGIVER_INVITATION_CANCELED` | MYP-005-03 | SJM | - | - |
 | POST | /caregiver-invitations/{jntBrupInvtnSn}/reject | 초대 거절. 초대의 반려동물 전체 | MYP-005-07·08 | SJM | - | - |
 | POST | /pets | 반려동물 등록(공동양육을 포함해 계정당 운영 설정 반려동물 최대 수(`PET_MAX_CNT`, 기본 10)까지, 합계가 최대 수 이상이면 400 `PET_LIMIT_EXCEEDED`(문구에 그 최대 수), 첫 등록은 대표 지정) | MYP-002-01, MYP-003-01·04·05·07 | SJM | PetCreateRequest | PetResponse |
 | POST | /pets/{petSn}/representative | 대표 반려동물 지정(주양육 반려동물만) | MYP-010-05 | SJM | - | - |
 | POST | /pixel-characters/{pixelCharSn}/held-items | 아이템 일괄 구매(포인트 차감, 보관함 추가, 주양육자만). 201. 오류: `POINT_NOT_ENOUGH`(400), `PET_PRIMARY_ONLY`(403), `ITEM_NOT_FOUND`(404), `ITEM_ALREADY_HELD`(409), `IDEMPOTENCY_KEY_REUSED`(409, 원장에 있는 `idmptDmndId`로 내용이 다른 구매) | MYP-011-05·06 | LJS | ItemPurchaseRequest | PixelCharacterResponse |
 | PUT | /pixel-characters/{pixelCharSn}/equipped-items | 착용 상태 확정 저장(부위당 1개, 요청에 없는 보유 아이템은 착용 해제). 착용 모습 대표 이미지를 지운다 | MYP-010-13·16 | LJS | EquippedItemSaveRequest | PixelCharacterResponse |
-| PUT | /pets/main-shortcuts | 메인 바로가기 저장. 본문은 배열 `[{ petSn, shrtcCds }]`, 반려동물마다 보일 코드를 순서대로(`[]`면 전부 숨김). 본문에 없는 반려동물은 그대로. 400 `INVALID_INPUT_VALUE`(`data[].field`가 `[i].petSn`·`[i].shrtcCds`·`[i].shrtcCds[j]`): 반려동물 번호 없음·중복, 코드 목록 없음, 같은 코드 두 번, MANG02에 없거나 사용 안 하는 코드. 남의 반려동물 403 `PET_ACCESS_DENIED`, 없는 번호 404 `PET_NOT_FOUND`(하나라도 틀리면 아무것도 저장 안 함). 응답은 조회와 같음 | MAN-008 | LJS | List<PetShortcutSaveRequest> | List<PetShortcutSummary> |
+| PUT | /pets/main-shortcuts | 메인 바로가기 저장. 본문은 배열 `[{ petSn, shrtcCds }]`, 반려동물마다 보일 코드를 순서대로(`[]`면 전부 숨김). 본문에 없는 반려동물은 그대로. 400 `INVALID_INPUT_VALUE`(`data[].field`가 `[i].petSn`·`[i].shrtcCds`·`[i].shrtcCds[j]`): 반려동물 번호 없음·중복, 코드 목록 없음, 같은 코드 두 번, MANG02에 없거나 사용 안 하는 코드. 남의 반려동물 403 `PET_ACCESS_DENIED`, 없는 번호 404 `PET_NOT_FOUND`(하나라도 틀리면 아무것도 저장 안 함). 응답은 조회와 같음. 최대 12개는 프론트만 막는다(서버는 개수를 검사하지 않음) | MAN-008·010·011 | LJS | List<PetShortcutSaveRequest> | List<PetShortcutSummary> |
 | PATCH | /pets/{petSn} | 반려동물 수정(양육자 전원, 체중 잠금은 화면에서) | MYP-002-04, MYP-003-01·04~07 | SJM | PetUpdateRequest | PetResponse |
 | DELETE | /caregiver-invitations/{jntBrupInvtnSn} | 취소한 보낸 초대 삭제(보낸 목록에서 숨김, `JNT_BRUP_INVTN.DEL_YN = 'Y'`, 상태 이력·대상 반려동물은 남김). 내가 보낸 초대만(아니면 403 `CAREGIVER_INVITATION_NOT_SENDER`), 취소 상태가 아니면 409 `CAREGIVER_INVITATION_NOT_CANCELED`, 없거나 이미 삭제한 초대 404 `CAREGIVER_INVITATION_NOT_FOUND`. 삭제한 초대는 받는 쪽 상세도 404 | MYP-005-03 | SJM | - | - |
 | DELETE | /pets/{petSn} | 반려동물 삭제(주양육자만). 캐릭터·보유 아이템 삭제, 공동양육 연동 해제, 대표 승계 | MYP-002-07·08 | SJM | - | - |
@@ -406,6 +407,17 @@ Python AI 서버가 사용자 쿠키를 그대로 넘겨 부른다. 경로에 `/
 | pets | List<CaregiverInvitationPetSummary> | N | 초대 대상 반려동물 카드(삭제된 반려동물은 빠짐) | INVTN_TRGT_PET.PET_SN, MYP-005-05 |
 | remainingPetCount | Integer | N | 내가 더 함께할 수 있는 반려동물 수 = max(0, 운영 설정 반려동물 최대 수 − 주양육·공동양육 합계). `pets`와 같은 조건(대기중이고 `emailMatched`)에서만 있다. 프론트가 이 수를 넘게 고르지 못하게 막는다 | PET·BRUP_REL 합계, MYP-005-05 |
 
+### ReceivedCaregiverInvitationSummary
+쓰는 API: GET /caregiver-invitations/received
+최신 발송순. 받는 사람 이메일은 본인 것이라 싣지 않는다.
+| 필드 | 타입 | 필수 | 검증·설명 | 근거 |
+| --- | --- | --- | --- | --- |
+| jntBrupInvtnSn | Long | Y | 수락·거절 경로의 번호 | JNT_BRUP_INVTN.JNT_BRUP_INVTN_SN |
+| sndrMbrNcnm | String | Y | 보낸 사람 닉네임. 파기된 회원은 "탈퇴한 회원" | JNT_BRUP_INVTN.SNDR_MBR_SN → MBR.MBR_NCNM, MYP-005-05 |
+| pets | List<CaregiverInvitationPetSummary> | Y | 초대 대상 반려동물(삭제된 반려동물 제외) | INVTN_TRGT_PET.PET_SN, MYP-005-05 |
+| regDt | LocalDateTime | Y | 발송일 | JNT_BRUP_INVTN.REG_DT |
+| invtnExpryDt | LocalDateTime | Y | 만료 예정일 | JNT_BRUP_INVTN.INVTN_EXPRY_DT, MYP-005-04 |
+
 ### CaregiverInvitationSummary
 쓰는 API: GET /caregiver-invitations
 최신 발송순. 한 초대의 반려동물은 `pets`에 반려동물별 상태와 함께 담는다(화면은 반려동물마다 한 줄).
@@ -544,8 +556,8 @@ Python AI 서버가 사용자 쿠키를 그대로 넘겨 부른다. 경로에 `/
 쓰는 API: PUT /pets/main-shortcuts (본문 배열의 한 줄)
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
-| petSn | Long | Y | 양육 중인 반려동물. 본문 안에서 한 번씩 | PET_MAIN_SHRTC.PET_SN, MAN-008 |
-| shrtcCds | List<String> | Y | 보일 순서대로 늘어놓은 MANG02 바로가기 코드(MANC0008 종합 건강기록·MANC0009 건강 일지·MANC0010 케어 캘린더). 한 번씩, 빈 목록이면 전부 숨김 | PET_MAIN_SHRTC.SHRTC_CD·INDCT_YN·SORT_SEQ, MAN-008 |
+| petSn | Long | Y | 양육 중인 반려동물. 본문 안에서 한 번씩 | PET_MAIN_SHRTC.PET_SN, MAN-008·010·011 |
+| shrtcCds | List<String> | Y | 보일 순서대로 늘어놓은 MANG02 바로가기 코드 11종 — 건강기록: MANC0008 종합 건강기록·MANC0009 건강 일지(세부 MANC0011 건강기록 변화·MANC0012 지속 관찰·MANC0013 검진기록)·MANC0010 케어 캘린더(세부 MANC0014 캘린더·MANC0015 케어리스트), 마이페이지: MANC0016 케어미션·MANC0017 캐릭터 꾸미기·MANC0018 반려동물 정보 수정. 한 번씩, 빈 목록이면 전부 숨김 | PET_MAIN_SHRTC.SHRTC_CD·INDCT_YN·SORT_SEQ, MAN-008·010·011 |
 
 ### PetShortcutSummary
 쓰는 API: GET /pets/main-shortcuts; PUT /pets/main-shortcuts (응답 행)

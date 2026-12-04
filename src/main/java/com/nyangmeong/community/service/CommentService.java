@@ -21,6 +21,7 @@ import com.nyangmeong.community.mapper.PostMapper;
 import com.nyangmeong.global.auth.OwnerAuthorizer;
 import com.nyangmeong.global.error.CustomException;
 import com.nyangmeong.global.error.ErrorCode;
+import com.nyangmeong.global.log.SensitiveDataMasker;
 import com.nyangmeong.global.notification.EventPublisher;
 import com.nyangmeong.global.notification.NotificationEvent;
 import com.nyangmeong.global.notification.NotificationType;
@@ -50,6 +51,8 @@ public class CommentService {
     private final PetStoryMissionReflector missionReflector;
     private final ProfanityFilter profanityFilter;
     private final EventPublisher eventPublisher;
+    /** 상태 없는 공용 마스커 (휴대전화번호 가운데·이메일 아이디 가림) */
+    private final SensitiveDataMasker masker = new SensitiveDataMasker();
 
     /**
      * 댓글·대댓글 목록 조회
@@ -57,12 +60,13 @@ public class CommentService {
     @Transactional(readOnly = true)
     public List<CommentSummary> search(Long mbrSn, Long pstSn) {
         Post post = checkPost(pstSn);
-        /** 찾았어요 처리된 실종 글의 댓글은 작성자만 본다 */
+        List<CommentSummary> comments = commentMapper.selectList(pstSn, mbrSn);
+        /** 찾았어요 처리된 실종 글은 글 작성자가 아니면 댓글 속 휴대전화번호·이메일을 가린다 (사람 결정 2026-12-01) */
         LostReport lostReport = lostReportMapper.selectByPstSn(pstSn);
         if (isFound(lostReport) && !mbrSn.equals(post.getMbrSn())) {
-            return List.of();
+            comments.forEach(c -> c.setCmntCn(masker.maskText(c.getCmntCn())));
         }
-        return commentMapper.selectList(pstSn, mbrSn);
+        return comments;
     }
 
     /**

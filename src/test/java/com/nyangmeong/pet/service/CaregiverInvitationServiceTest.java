@@ -27,6 +27,7 @@ import com.nyangmeong.global.error.ErrorCode;
 import com.nyangmeong.global.notification.CertificationMailEvent;
 import com.nyangmeong.global.notification.EventPublisher;
 import com.nyangmeong.global.notification.NotificationEvent;
+import com.nyangmeong.global.notification.NotificationHideEvent;
 import com.nyangmeong.global.notification.NotificationType;
 import com.nyangmeong.global.security.crypto.FieldCryptoService;
 import com.nyangmeong.global.security.crypto.TokenHashUtil;
@@ -364,6 +365,35 @@ class CaregiverInvitationServiceTest {
     }
 
     @Test
+    void 대기_중_초대의_받는_사람은_그_반려동물의_받는_사람이다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_A)).thenReturn(List.of(invitation(PENDING, 3)));
+
+        assertThat(service.isPendingInvitationRecipient(RECEIVER, PET_A)).isTrue();
+    }
+
+    @Test
+    void 이메일이_다른_계정은_받는_사람이_아니다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_A)).thenReturn(List.of(invitation(PENDING, 3)));
+
+        assertThat(service.isPendingInvitationRecipient(OTHER, PET_A)).isFalse();
+    }
+
+    @Test
+    void 수락_거절_취소_만료된_초대는_받는_사람으로_보지_않는다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_A)).thenReturn(List.of(invitation(ACCEPTED, 3),
+                invitation(REJECTED, 3), invitation(CANCELED, 3), invitation(PENDING, -1)));
+
+        assertThat(service.isPendingInvitationRecipient(RECEIVER, PET_A)).isFalse();
+    }
+
+    @Test
+    void 초대에_없는_반려동물이면_받는_사람이_아니다() {
+        when(invitationMapper.selectInvitationsByTargetPet(PET_B)).thenReturn(List.of());
+
+        assertThat(service.isPendingInvitationRecipient(RECEIVER, PET_B)).isFalse();
+    }
+
+    @Test
     void 다른_계정은_가린_이메일만_보고_반려동물과_초대한_사람은_못_본다() {
         when(invitationMapper.selectInvitation(INVITATION)).thenReturn(invitation(PENDING, 3));
 
@@ -680,7 +710,7 @@ class CaregiverInvitationServiceTest {
     }
 
     @Test
-    void 대기_중인_초대를_취소하면_상태를_바꾸고_이력을_남기고_알림은_보내지_않는다() {
+    void 미가입자에게_보낸_초대를_취소하면_상태를_바꾸고_이력을_남기고_알림은_건드리지_않는다() {
         when(invitationMapper.selectInvitation(INVITATION)).thenReturn(invitation(PENDING, 3));
         when(invitationMapper.updateCancel(eq(INVITATION), eq(SENDER), eq(PENDING), eq(CANCELED), any(), eq("1")))
                 .thenReturn(1);
@@ -693,6 +723,47 @@ class CaregiverInvitationServiceTest {
         assertThat(history.getValue().getMbrSn()).isEqualTo(SENDER);
         assertThat(history.getValue().getBfrSttsCd()).isEqualTo(PENDING);
         assertThat(history.getValue().getAftrSttsCd()).isEqualTo(CANCELED);
+        verifyNoInteractions(eventPublisher);
+    }
+
+    @Test
+    void 회원에게_보낸_초대를_취소하면_받은_사람의_초대_알림을_숨긴다() {
+        JntBrupInvtn sent = invitation(PENDING, 3);
+        sent.setRcvrMbrSn(RECEIVER);
+        when(invitationMapper.selectInvitation(INVITATION)).thenReturn(sent);
+        when(invitationMapper.updateCancel(eq(INVITATION), eq(SENDER), eq(PENDING), eq(CANCELED), any(), eq("1")))
+                .thenReturn(1);
+
+        service.cancelInvitation(SENDER, INVITATION);
+
+        ArgumentCaptor<NotificationHideEvent> hide = ArgumentCaptor.forClass(NotificationHideEvent.class);
+        verify(eventPublisher).publish(hide.capture());
+        assertThat(hide.getValue().mbrSn()).isEqualTo(RECEIVER);
+        assertThat(hide.getValue().mvmnPath()).isEqualTo("/mypage/invitations/" + INVITATION);
+        verify(eventPublisher, never()).publish(any(NotificationEvent.class));
+    }
+
+    @Test
+    void 취소가_실패하면_숨김_이벤트를_발행하지_않는다() {
+        for (String status : new String[] { ACCEPTED, REJECTED, CANCELED }) {
+            JntBrupInvtn sent = invitation(status, 3);
+            sent.setRcvrMbrSn(RECEIVER);
+            when(invitationMapper.selectInvitation(INVITATION)).thenReturn(sent);
+            assertThatThrownBy(() -> service.cancelInvitation(SENDER, INVITATION)).isInstanceOf(CustomException.class);
+        }
+        JntBrupInvtn expired = invitation(PENDING, -1);
+        expired.setRcvrMbrSn(RECEIVER);
+        when(invitationMapper.selectInvitation(INVITATION)).thenReturn(expired);
+        assertThatThrownBy(() -> service.cancelInvitation(SENDER, INVITATION)).isInstanceOf(CustomException.class);
+
+        JntBrupInvtn other = invitation(PENDING, 3);
+        other.setRcvrMbrSn(RECEIVER);
+        when(invitationMapper.selectInvitation(INVITATION)).thenReturn(other);
+        assertThatThrownBy(() -> service.cancelInvitation(OTHER, INVITATION)).isInstanceOf(CustomException.class);
+
+        when(invitationMapper.updateCancel(anyLong(), anyLong(), any(), any(), any(), any())).thenReturn(0);
+        assertThatThrownBy(() -> service.cancelInvitation(SENDER, INVITATION)).isInstanceOf(CustomException.class);
+
         verifyNoInteractions(eventPublisher);
     }
 

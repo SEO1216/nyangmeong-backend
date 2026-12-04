@@ -10,21 +10,21 @@
 | GET | /care-recruitments | 펫돌봄 모집 목록(상태·지역·기간·동물 구분·크기 필터, 10건) | CMU-004-01·02 | KSJ | - | Page<CareRecruitmentSummary> |
 | GET | /care-recruitments/minimum-wage | 최저시급 조회(로그인 회원, 관리자 설정의 현재 값을 매번 읽는다. 등록·수정 화면의 시급 안내) | CMU-004-08 | KSJ | - | MinimumWageResponse |
 | GET | /care-recruitments/{petPrtcRcrtSn} | 펫돌봄 모집 상세(상세 주소·정확 좌표 제외, 내 채팅 여부·매칭 돌보미 포함) | CMU-004-04·05 | KSJ | - | CareRecruitmentResponse |
-| GET | /chat-rooms | 내 채팅 목록(`?tab=&unreadOnly=&pstSn=`. `tab`은 ALL(기본)·MINE(내 글)·APPLIED(지원한 글), 마지막 대화 최신순, 나간 방 제외. 내 글의 방은 사람이 보낸 메시지가 있는 방만) | CMU-005-02, COM-009 | KSJ | - | List<ChatRoomSummary> |
+| GET | /chat-rooms | 내 채팅 목록(`?tab=&unreadOnly=&pstSn=`. `tab`은 ALL(기본)·MINE(내 글)·APPLIED(지원한 글), 마지막 대화 최신순, 나간 방 제외. 내 글의 방은 사람이 보낸 메시지가 있는 방만. 미리보기·안 읽음 수는 내가 나가기 전 메시지를 빼고 센다) | CMU-005-02, COM-009 | KSJ | - | List<ChatRoomSummary> |
 | GET | /chat-rooms/unread-count | 읽지 않은 메시지 총수(채팅 메뉴·헤더 배지) | CMU-005-03, COM-009 | KSJ | - | ChatUnreadCountResponse |
 | GET | /chat-rooms/{otoChatRoomSn} | 채팅방 상단 게시글 카드·매칭 진행 상태·내 역할 조회(참여자만) | CMU-005-01·11, COM-009 | KSJ | - | ChatRoomResponse |
-| GET | /chat-rooms/{otoChatRoomSn}/messages | 대화 메시지 조회(커서 방식, 최신순). `?beforeChatMsgSn=&size=30` — 처음은 `beforeChatMsgSn` 없이, 위로 스크롤하면 받은 것 중 가장 오래된 `chatMsgSn`을 넘긴다. `size` 최대 50 | CMU-005-04, COM-009 | KSJ | - | ChatMessageSliceResponse |
+| GET | /chat-rooms/{otoChatRoomSn}/messages | 대화 메시지 조회(커서 방식, 최신순). `?beforeChatMsgSn=&size=30` — 처음은 `beforeChatMsgSn` 없이, 위로 스크롤하면 받은 것 중 가장 오래된 `chatMsgSn`을 넘긴다. `size` 최대 50. 내가 나갔다가 복귀한 방은 나가기 전 메시지를 주지 않는다(상대에게는 그대로) | CMU-005-04, COM-009 | KSJ | - | ChatMessageSliceResponse |
 | GET | /community-ai-commentaries | 오늘의 이야기 조회(`?cmtryCrtrYmd=`) | CMU-001-05 | KSJ | - | CommunityAiCommentaryResponse |
-| GET | /lost-reports | 실종 제보 목록(상태·지역·동물 구분·최종 목격 기간·키워드, 12건), `mineYn=true`면 내 글만(만료 글 포함) | CMU-002-01~04 | KSJ | - | Page<LostReportSummary> |
-| GET | /lost-reports/{lostTpofSn} | 실종 제보 상세(목격 장소 좌표, 찾았어요 후 비공개 처리) | CMU-002-05·06 | KSJ | - | LostReportResponse |
+| GET | /lost-reports | 실종 제보 목록(상태·지역·동물 구분·최종 목격 기간·키워드(제목·지역명·품종·특징), 12건), `mineYn=true`면 내 글만(만료 글 포함) | CMU-002-01~04 | KSJ | - | Page<LostReportSummary> |
+| GET | /lost-reports/{lostTpofSn} | 실종 제보 상세(목격 장소 좌표, 찾았어요 글은 작성자가 아니면 본문·연락처·사진만 null, 조회수는 실종 글과 같이 다른 회원 하루 한 번) | CMU-002-05·06 | KSJ | - | LostReportResponse |
 | GET | /news | 펫뉴스 목록(쿼리 `newsClsfCd`·`keyword`·`page`·`size`, 최신순 10건, 상세 하단 최신 5건은 `size=5`) | CMU-003-01~04 | KSJ | - | Page<NewsSummary> |
 | GET | /news/{newsSn} | 펫뉴스 상세 | CMU-003-04 | KSJ | - | NewsResponse |
 | GET | /posts | 펫이야기 목록(게시판·정렬·키워드, 인기글 배지, 10건, `mineYn=true`면 내 글만, 항목마다 `owner`). 상세 하단 최신 5건도 사용 | CMU-001-01~04·08·10 | KSJ | - | Page<PostSummary> |
 | GET | /posts/health-tips | 오늘의 건강팁 최대 3건. 관리자 지정 글은 지정 자리에, 빈 자리는 자동 선정 글(규칙은 `GET /admin/community/exposure/health-tips`) | CMU-001-07 | KSJ | - | List<PostSummary> |
 | GET | /posts/popular-photo | 인기 포토(7일 → 30일 → 전체 순 대체) | CMU-001-06 | KSJ | - | PostResponse |
 | GET | /posts/{pstSn} | 게시글 상세(조회수 동일 사용자 1일 1회 증가) | CMU-001-10 | KSJ | - | PostResponse |
-| GET | /posts/{pstSn}/comments | 댓글·대댓글 목록(삭제 댓글 대체 문구) | CMU-001-11, CMU-002-07 | KSJ | - | List<CommentSummary> |
-| POST | /care-matches | 매칭 요청(채팅방 기준, 보호자만. 요청 시점의 모집글 조건을 복사해 조건 버전을 만든다. 요청 취소된 매칭은 같은 행으로 다시 요청해 조건 버전이 늘어난다) | CMU-005-06 | KSJ | CareMatchCreateRequest | CareMatchResponse |
+| GET | /posts/{pstSn}/comments | 댓글·대댓글 목록(삭제 댓글 대체 문구, 찾았어요 실종 글을 글 작성자가 아닌 회원이 보면 `cmntCn`의 휴대전화번호·이메일을 가림 「010-****-5678」) | CMU-001-11, CMU-002-07 | KSJ | - | List<CommentSummary> |
+| POST | /care-matches | 매칭 요청(채팅방 기준, 보호자만. 요청 시점의 모집글 조건을 복사해 조건 버전을 만든다. 요청 취소된 매칭은 같은 행으로 다시 요청해 조건 버전이 늘어난다). 상대(지원자)가 나간 방이면 409 `CARE_MATCH_COUNTERPART_LEFT`(메시지를 보내 상대가 돌아오면 요청할 수 있다) | CMU-005-06 | KSJ | CareMatchCreateRequest | CareMatchResponse |
 | POST | /care-matches/{petPrtcMtchSn}/accept | 매칭 수락(제공자만, 게시글당 1명 확정, 모집글이 매칭완료로 바뀌고 같은 글의 다른 방은 모집 종료 안내를 받고 읽기 전용(CHTC0002)이 됨) | CMU-005-07 | KSJ | - | - |
 | POST | /care-matches/{petPrtcMtchSn}/cancel | 수락 전 매칭 요청 취소(보호자만, 사유 필수) | CMU-005-06 | KSJ | CareMatchCancelRequest | - |
 | POST | /care-matches/{petPrtcMtchSn}/cancel-request | 거래 취소 요청(매칭 완료·확인 대기·수령 대기에서 두 당사자 누구나, 사유 필수, 요청중인 건이 있으면 409 `CARE_MATCH_INVALID_STATE`. 이번 거래에서 내 요청이 거절된 적이 있으면 409 `CARE_DEAL_CANCEL_REJECTED`(상대는 요청할 수 있음). 요청중인 동안 완료 요청·완료 확인·수령 확인은 409. 201) | CMU-005-06 | KSJ | CareDealCancelRequest | CareCancelDemandItem |
@@ -36,19 +36,19 @@
 | POST | /care-matches/{petPrtcMtchSn}/confirm-receipt | 제공자 비용 수령 확인(양측 충족 시 거래 완료) | CMU-005-10 | KSJ | CareMatchReceiptConfirmRequest | - |
 | POST | /care-recruitments | 펫돌봄 모집 등록(multipart/form-data. 반려동물·돌봄 형태·일정·비용 최저시급 검증·장소·사진·동의). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn만 `data[].field`) | CMU-004-06~11·13 | KSJ | CareRecruitmentCreateRequest | CareRecruitmentResponse |
 | POST | /chat-rooms | 게시글·보호자·지원자 조합 채팅방 생성 또는 기존 방 반환(새 방 201, 기존 방 200) | CMU-004-05, CMU-005-01 | KSJ | ChatRoomCreateRequest | ChatRoomResponse |
-| POST | /chat-rooms/{otoChatRoomSn}/leave | 채팅방 나가기(내 목록에서만 숨기고 기록 유지, 수락 대기 매칭은 요청 취소로 바뀐다). 매칭 완료·확인 대기·수령 대기에는 나갈 수 없다(409 `CHAT_LEAVE_IN_DEAL`, 거래 취소 요청이 동의돼 매칭이 끝난 뒤에 나갈 수 있다). 이미 나갔으면 200 | CMU-005-11 | KSJ | - | - |
+| POST | /chat-rooms/{otoChatRoomSn}/leave | 채팅방 나가기(기록은 지우지 않고 내 화면만 리셋, 수락 대기 매칭은 요청 취소로 바뀐다). 나간 시점까지의 메시지(나가며 남긴 취소·나감 안내 포함)는 복귀해도 나에게 보이지 않고 이후 메시지만 보인다. 거래 완료 방도 같다. 상대가 메시지를 보내면 내 목록에 다시 나온다. 목록 [편집] 삭제도 이 API다. 매칭 완료·확인 대기·수령 대기에는 나갈 수 없다(409 `CHAT_LEAVE_IN_DEAL`, 거래 취소 요청이 동의돼 매칭이 끝난 뒤에 나갈 수 있다). 이미 나갔으면 200 | CMU-005-11 | KSJ | - | - |
 | POST | /chat-rooms/{otoChatRoomSn}/messages | 메시지 전송(텍스트·사진·주소 공유, multipart/form-data, 멱등 요청 ID). 처음은 201, 같은 `idmptDmndId` 재전송은 200과 같은 응답. 방이 읽기 전용(CHTC0002)이거나 매칭이 무응답 종료(PCAC0018)면 409 `CHAT_ROOM_CLOSED`(이미 저장된 `idmptDmndId` 재전송은 200). 저장 뒤 참여자에게 실시간으로 보낸다(아래 "실시간"). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 텍스트 메시지 msgCn만 `data[].field`) | CMU-004-05, CMU-005-04·05, COM-009 | KSJ | ChatMessageCreateRequest | ChatMessageResponse |
-| GET | /chat-rooms/{otoChatRoomSn}/images/{atchFileSn} | 채팅 사진 보기(참여자만, 그 방 메시지에 붙은 사진만) | CMU-005-05 | KSJ | - | 이미지 바이너리 |
-| POST | /chat-rooms/{otoChatRoomSn}/read | 활성 대화창에 표시된 메시지까지 읽음 처리 | CMU-005-03, COM-009 | KSJ | ChatRoomReadRequest | - |
-| POST | /lost-reports | 실종 제보 등록(게시글+제보, 품종 마스터/직접입력, 목격 좌표, 개인정보 동의). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn·chrcCn만 `data[].field`) | CMU-002-10·13 | KSJ | LostReportCreateRequest | LostReportResponse |
+| GET | /chat-rooms/{otoChatRoomSn}/images/{atchFileSn} | 채팅 사진 보기(참여자만, 그 방 메시지에 붙은 사진만. 내가 나가기 전 메시지의 사진은 404 `FILE_NOT_FOUND`) | CMU-005-05 | KSJ | - | 이미지 바이너리 |
+| POST | /chat-rooms/{otoChatRoomSn}/read | 활성 대화창에 표시된 메시지까지 읽음 처리. 이 방으로 가는 내 미읽음 알림(펫돌봄 거래 알림, 이동 경로 `/chat?otoChatRoomSn={방 번호}`)도 함께 읽음 처리한다(읽음 위치가 그대로여도) | CMU-005-03, COM-009 | KSJ | ChatRoomReadRequest | - |
+| POST | /lost-reports | 실종 제보 등록(게시글+제보, 게시 종료일 = 등록 시각 + 운영 설정 게시 기간(`LOST_TPOF_EXPRY_CRTR_DAY_CNT`, 기본 30일), 품종 마스터/직접입력, 목격 좌표, 개인정보 동의). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn·chrcCn만 `data[].field`) | CMU-002-10·13 | KSJ | LostReportCreateRequest | LostReportResponse |
 | POST | /lost-reports/{lostTpofSn}/found | 찾았어요 전환(완료 안내 댓글 자동 생성) | CMU-002-09 | KSJ | - | - |
-| POST | /lost-reports/{lostTpofSn}/renew | 만료 전 게시 기간 갱신(종료 7일 전부터 종료 전까지 한 번) | CMU-002-09 | KSJ | - | - |
+| POST | /lost-reports/{lostTpofSn}/renew | 만료 전 게시 기간 갱신(종료 7일 전부터 종료 전까지, 기존 종료일 + 운영 설정 게시 기간) | CMU-002-09 | KSJ | - | - |
 | PATCH | /lost-reports/{lostTpofSn} | 실종 제보 수정(작성자, 실종 상태만, 모든 항목, 사진 유지·추가, 좌표가 바뀌면 지역 재계산). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn·chrcCn만 `data[].field`) | 명세 없음(화면설계서 SCR-CMU-002-03·06) | KSJ | LostReportUpdateRequest | LostReportResponse |
 | DELETE | /lost-reports/{lostTpofSn} | 실종 제보 삭제(작성자, 찾았어요·만료 글도 가능, 게시글 상태를 삭제로) | 명세 없음(화면설계서 SCR-CMU-002-03) | KSJ | - | - |
 | POST | /posts | 펫이야기 게시글 작성(사진 최대 10장). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn만 `data[].field`) | CMU-001-14 | KSJ | PostCreateRequest | PostResponse |
 | POST | /posts/{pstSn}/comments | 댓글·대댓글(1depth) 등록. 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 cmntCn만 `data[].field`) | CMU-001-11, CMU-002-07 | KSJ | CommentCreateRequest | CommentResponse |
-| POST | /posts/{pstSn}/likes | 좋아요 등록. 멱등: 이미 누른 상태여도 200과 현재 좋아요 수(`UK_PST_RCMDTN_1`로 중복 행을 막는다) | CMU-001-09, CMU-002-08, CMU-004-12 | KSJ | - | PostLikeResponse |
-| POST | /reports | 게시글·댓글 신고(사유·상세, 중복 신고 제한, 누적 처리) | CMU-001-13, CMU-002-12, CMU-004-12 | KSJ | ReportCreateRequest | ReportResponse |
+| POST | /posts/{pstSn}/likes | 좋아요 등록. 찾았어요·게시 종료된 실종 글이면 400 `LOST_REPORT_LIKE_CLOSED`(취소는 가능). 멱등: 이미 누른 상태여도 200과 현재 좋아요 수(`UK_PST_RCMDTN_1`로 중복 행을 막는다) | CMU-001-09, CMU-002-08, CMU-004-12 | KSJ | - | PostLikeResponse |
+| POST | /reports | 게시글·댓글·채팅 상대 신고(사유·상세, 중복 신고 제한, 누적 처리). 자기 글·자기 댓글이면 400 `REPORT_SELF_NOT_ALLOWED`(저장·누적 처리 없음). 채팅 상대는 `otoChatRoomSn`의 상대 회원(보호자면 지원자, 지원자면 보호자)이 대상이고 나간 방·읽기 전용 방도 신고할 수 있다. 참여자가 아니면 403 `CHAT_ROOM_ACCESS_DENIED`, 없는 방 404 `CHAT_ROOM_NOT_FOUND`, 탈퇴한 상대 404 `MEMBER_NOT_FOUND`, 같은 방 재신고 409 `REPORT_CHAT_ALREADY_EXISTS`. 같은 회원에 대한 접수 신고의 신고자 수가 `SYS_STNG.BLIND_DCLR_ACML_CNT` 이상이면 7일 자동 정지(사유 「신고 누적」, 해제는 `DELETE /admin/members/{mbrSn}/suspension`) | CMU-001-13, CMU-002-12, CMU-004-12, 채팅 상대 신고(사람 요청 2026-11-24, 기능 ID 없음) | KSJ | ReportCreateRequest | ReportResponse |
 | PATCH | /care-recruitments/{petPrtcRcrtSn} | 펫돌봄 모집 수정(작성자, 모집중만, multipart/form-data). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn만 `data[].field`) | CMU-004-11 | KSJ | CareRecruitmentUpdateRequest | CareRecruitmentResponse |
 | PATCH | /posts/{pstSn} | 게시글 수정(작성자). 금칙어가 있으면 400 `PROFANITY_DETECTED`(걸린 칸 pstTtl·pstCn만 `data[].field`) | CMU-001-15 | KSJ | PostUpdateRequest | PostResponse |
 | DELETE | /care-recruitments/{petPrtcRcrtSn} | 펫돌봄 모집 삭제(작성자, 매칭·채팅 기록 유지) | CMU-004-11 | KSJ | - | - |
@@ -61,7 +61,7 @@
 | POST | /admin/posts/{pstSn}/restore | 블라인드 복구(상태 이력, 감사 로그). 신고 누적 자동 블라인드 포함. 블라인드 글이 아니면 409 ALREADY_PROCESSED, 없는 글 404 POST_NOT_FOUND | ADM-020-05 | LJS | AdminPostStatusChangeRequest | - |
 | GET | /admin/lost-reports | 관리자 실종제보 목록. 정상 게시글만(블라인드·삭제 글은 `/admin/posts`), 최신순 20건씩. 만료 기준 일시가 지난 실종 글은 만료(CMUC0008)로 내리고 필터도 같은 기준. 찾았어요 행은 `expryCrtrDt` null. 강제 만료·기간 조정 API는 없다(ADM-021-03, 결정 12). 모르는 상태 코드 400 INVALID_INPUT_VALUE, 일반 회원 403 ADMIN_ONLY | ADM-021-01·03 | LJS | AdminLostReportSearchCond | PageResponse<AdminLostReportSummary> |
 | GET | /admin/lost-reports/{lostTpofSn} | 관리자 실종제보 상세. 실종·만료는 본문·사진·만료 기준일, 찾았어요는 제목·상태·처리 시각만(결정 13). 조회수는 올리지 않는다. 없거나 정상 글이 아니면 404 LOST_REPORT_NOT_FOUND | ADM-021-02 | LJS | - | AdminLostReportResponse |
-| GET | /admin/care-matches | 관리자 펫돌봄 모집글 목록. 정상 게시글만(블라인드·삭제 글은 `/admin/posts`), 최신순 20건씩. 모르는 상태 코드 400 INVALID_INPUT_VALUE, 일반 회원 403 ADMIN_ONLY | ADM-022-01 | LJS | AdminCareMatchSearchCond | PageResponse<AdminCareMatchSummary> |
+| GET | /admin/care-matches | 관리자 펫돌봄 모집글 목록. 정상 게시글만(블라인드·삭제 글은 `/admin/posts`), 최신순 20건씩. `?rcrtSttsCd=&mbrSn=`, 조건은 모두 선택이고 함께 걸린다. `mbrSn`은 그 회원이 보호자(모집글 작성자)이거나 매칭 상대인 모집글만(1:1 분쟁 문의 작성자의 매칭 찾기, 행 `mbrSn`이 같으면 보호자·다르면 돌보미). 채팅만 하고 매칭이 없으면 넣지 않고, 없는 회원·매칭 없는 회원은 빈 목록. 모르는 상태 코드·0 이하 회원 번호 400 INVALID_INPUT_VALUE, 일반 회원 403 ADMIN_ONLY | ADM-022-01·ADM-042-08 | LJS | AdminCareMatchSearchCond | PageResponse<AdminCareMatchSummary> |
 | GET | /admin/care-matches/{petPrtcRcrtSn} | 관리자 펫돌봄 매칭 상세(분쟁 대응, 1:1 문의의 `?rcrtSn=`도 이 번호). 모집글 정보 + 매칭 목록(최신순, 매칭마다 합의 조건 버전·상태 이력·완료 요청 회차와 사진·보호자 확인 결과). 블라인드 글도 열고, 없거나 삭제 글이면 404 CARE_RECRUITMENT_NOT_FOUND. 채팅 메시지·채팅방 번호는 주지 않는다(ADM-022-03, 결정 14·26) | ADM-022-02·03 | LJS | - | AdminCareMatchResponse |
 | GET | /admin/care-matches/{petPrtcRcrtSn}/images/{atchFileSn} | 관리자 펫돌봄 완료 사진 이미지. 완료 사진은 도메인 API 전용 파일이라 공통 주소(`/files/{atchFileSn}`)로 열리지 않으므로 이 경로로 연다(상세 응답 `cmptnDmnds[].imgs[].atchFileSn`을 쓴다). 관리자만(일반 회원 403, 비로그인 401). 이 모집글 매칭의 완료 요청 회차 사진이 아니면 파일이 있어도 404 `FILE_NOT_FOUND`, 없거나 삭제된 모집글은 404 `CARE_RECRUITMENT_NOT_FOUND`. 응답은 이미지 바이트(`Cache-Control: no-cache`)이고 `ApiResponse`로 감싸지 않는다(문의 첨부 이미지와 같은 방식) | ADM-022-02 | KSJ | - | (이미지) |
 | GET | /admin/community/exposure/health-tips | 관리자 오늘의 건강팁 현황. 노출 자리 순서 최대 3건. 지정 글(정상 펫정보, 자리 1~3)은 그 자리에, 빈 자리는 자동 선정 글(지정 안 된 정상 펫정보 글 중 제목·본문에 건강 키워드가 든 글, 좋아요순·최신순)로 앞에서부터 채운다. 건강 키워드는 `KWRD_DICT` 뉴스 분류(AIMC0039)의 건강(CMUC0018) 행(SCR-ADM-050에서 편집). 일반 회원 403 ADMIN_ONLY | ADM-023-01·03 | LJS | - | List<AdminHealthTipResponse> |
@@ -81,12 +81,12 @@
 | DELETE | /admin/news/keywords/{kwrdDictSn} | 뉴스 분류 키워드 삭제(`DEL_YN='Y'`, 감사 로그). 다음 수집부터 쓰이지 않는다. 없거나 이미 삭제 404 NEWS_KEYWORD_NOT_FOUND | ADM-050-05 | LJS | - | - |
 | GET | /admin/comments | 관리자 댓글 목록. 최신순 20건씩, 삭제된 댓글도 원문 표시. `q`는 작성자 닉네임 부분 일치 | ADM-020-06 | LJS | AdminCommentSearchCond | PageResponse<AdminCommentSummary> |
 | POST | /admin/comments/{cmntSn}/deletion | 관리자 댓글 삭제. 사유는 감사 로그에 남긴다(`CMNT`에 사유 컬럼 없음). DELETE 본문 금지라 POST. 이미 삭제면 409 ALREADY_PROCESSED, 없는 댓글 404 COMMENT_NOT_FOUND | ADM-020-06 | LJS | AdminCommentDeleteRequest | - |
-| GET | /admin/reports | 관리자 신고 목록. 최신순 20건씩, 같은 대상 신고 수 포함. 코드가 틀리거나 기간이 뒤집히면 400 INVALID_INPUT_VALUE | ADM-030-01·02 | LJS | AdminReportSearchCond | PageResponse<AdminReportSummary> |
+| GET | /admin/reports | 관리자 신고 목록. 최신순 20건씩, 같은 대상 신고 수 포함(채팅 상대 신고는 같은 회원 기준). 코드가 틀리거나 기간이 뒤집히면 400 INVALID_INPUT_VALUE | ADM-030-01·02 | LJS | AdminReportSearchCond | PageResponse<AdminReportSummary> |
 | GET | /admin/reports/auto-blind | 자동 블라인드 글·자동 삭제 댓글. 대상별 1행, 대상의 최신 dclrSn으로 복구를 부른다 | ADM-030-07 | LJS | - | PageResponse<AdminReportAutoBlindSummary> |
 | GET | /admin/reports/{dclrSn} | 관리자 신고 상세(대상 내용, 같은 대상 신고, 처리 이력). 없으면 404 REPORT_NOT_FOUND | ADM-030-03 | LJS | - | AdminReportDetailResponse |
-| POST | /admin/reports/{dclrSn}/complete | 신고 처리 완료. 같은 대상의 접수 신고를 함께 처리하고 신고자마다 인앱 알림. 유지는 대상 변경 없음, 블라인드는 글 블라인드·댓글 삭제(이미 숨겨졌으면 신고만 처리), 작성자 정지는 회원 제재 규칙. 처리된 신고 409 ALREADY_PROCESSED, 정지할 수 없는 작성자 409 MEMBER_NOT_SUSPENDABLE | ADM-030-04·06 | LJS | AdminReportCompleteRequest | - |
+| POST | /admin/reports/{dclrSn}/complete | 신고 처리 완료. 같은 대상의 접수 신고를 함께 처리하고 신고자마다 인앱 알림. 채팅 상대 신고는 같은 회원의 접수 신고를 함께 처리하고, 조치는 유지·정지만(블라인드 400 INVALID_INPUT_VALUE), 정지는 신고된 상대 회원에게. 유지는 대상 변경 없음, 블라인드는 글 블라인드·댓글 삭제(이미 숨겨졌으면 신고만 처리), 작성자 정지는 회원 제재 규칙. 처리된 신고 409 ALREADY_PROCESSED, 정지할 수 없는 작성자 409 MEMBER_NOT_SUSPENDABLE | ADM-030-04·06 | LJS | AdminReportCompleteRequest | - |
 | POST | /admin/reports/{dclrSn}/reject | 신고 반려. 그 신고 1건만, 사유는 이력에 남기고 신고자에게 인앱 알림. 처리된 신고 409 ALREADY_PROCESSED | ADM-030-05·06 | LJS | AdminReportRejectRequest | - |
-| POST | /admin/reports/{dclrSn}/restore | 자동 블라인드 복구. 글은 정상, 댓글은 삭제 해제, 접수 신고는 반려·신고자 인앱 알림. 자동 대상이 아니면 409 ALREADY_PROCESSED | ADM-030-06·07 | LJS | AdminPostStatusChangeRequest | - |
+| POST | /admin/reports/{dclrSn}/restore | 자동 블라인드 복구. 글은 정상, 댓글은 삭제 해제, 접수 신고는 반려·신고자 인앱 알림. 자동 대상이 아니면 409 ALREADY_PROCESSED(채팅 상대 신고 포함, 자동 정지는 회원 정지 해제로 푼다) | ADM-030-06·07 | LJS | AdminPostStatusChangeRequest | - |
 
 ## 실시간 (채팅, 2026-10-22 제안)
 
@@ -327,6 +327,7 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | 필드 | 타입 | 필수 | 설명 | 근거 |
 | --- | --- | --- | --- | --- |
 | rcrtSttsCd | String | N | 모집 상태 코드(PCAC0001 모집중·PCAC0002 매칭완료·PCAC0003 거래완료). 없으면 전체 | PET_PRTC_RCRT.RCRT_STTS_CD, ADM-022-01 |
+| mbrSn | Long | N | 회원 번호(1 이상). 그 회원이 보호자(모집글 작성자)이거나 매칭 상대인 모집글만. 없으면 전체 | PST.MBR_SN·OTO_CHAT_ROOM.CTPT_MBR_SN(PET_PRTC_MTCH), ADM-042-08 |
 
 ### AdminCareMatchSummary
 쓰는 API: GET /admin/care-matches
@@ -374,7 +375,7 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | --- | --- | --- | --- | --- |
 | status | String | N | 신고처리상태공통코드(CMUG05) | DCLR.DCLR_PRCS_STTS_CD, ADM-030-02 |
 | dclrRsnCd | String | N | 신고사유공통코드(CMUG04) | DCLR.DCLR_RSN_CD, ADM-030-02 |
-| targetType | String | N | POST, COMMENT | ADM-030-02 |
+| targetType | String | N | POST, COMMENT, MEMBER(채팅 상대) | ADM-030-02 |
 | autoBlindYn | Boolean | N | 자동 블라인드·자동 삭제 여부 | ADM-030-02 |
 | bgngYmd | LocalDate | N | 접수 시작일 | DCLR.REG_DT, ADM-030-02 |
 | endYmd | LocalDate | N | 접수 종료일 | DCLR.REG_DT, ADM-030-02 |
@@ -387,11 +388,13 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | dclrSn | Long | Y | | DCLR.DCLR_SN, ADM-030-01 |
 | pstSn | Long | N | 대상이 게시글일 때 | DCLR.PST_SN, ADM-030-01 |
 | cmntSn | Long | N | 대상이 댓글일 때 | DCLR.CMNT_SN, ADM-030-01 |
-| trgtCn | String | Y | 게시글 제목 또는 댓글 내용 | PST.PST_TTL, CMNT.CMNT_CN, ADM-030-01 |
+| otoChatRoomSn | Long | N | 대상이 채팅 상대일 때 그 채팅방 | DCLR.OTO_CHAT_ROOM_SN, 채팅 상대 신고 |
+| trgtMbrSn | Long | N | 대상이 채팅 상대일 때 그 회원 | DCLR.TRGT_MBR_SN, 채팅 상대 신고 |
+| trgtCn | String | Y | 게시글 제목 또는 댓글 내용, 채팅 상대면 그 방의 돌봄 글 제목 | PST.PST_TTL, CMNT.CMNT_CN, ADM-030-01 |
 | dclrRsnCd | String | Y | | DCLR.DCLR_RSN_CD, ADM-030-01 |
 | mbrSn | Long | Y | 신고자 | DCLR.MBR_SN, ADM-030-01 |
 | mbrNcnm | String | Y | 신고자 닉네임 | MBR.MBR_NCNM, ADM-030-01 |
-| dclrCnt | int | Y | 같은 대상 신고 수 | DCLR, ADM-030-01 |
+| dclrCnt | int | Y | 같은 대상 신고 수(채팅 상대는 같은 회원) | DCLR, ADM-030-01 |
 | dclrPrcsSttsCd | String | Y | | DCLR.DCLR_PRCS_STTS_CD, ADM-030-01 |
 | dclrActnCd | String | N | 신고조치공통코드(CMUG08) | DCLR.DCLR_ACTN_CD, ADM-030-04 |
 | regDt | LocalDateTime | Y | 접수일 | DCLR.REG_DT, ADM-030-01 |
@@ -432,8 +435,9 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | pstSttsCd | String | N | 대상이 게시글일 때 | PST.PST_STTS_CD, ADM-030-03 |
 | cmntCn | String | N | 대상이 댓글일 때 | CMNT.CMNT_CN, ADM-030-03 |
 | delYn | Boolean | N | 대상이 댓글일 때 | CMNT.DEL_YN, ADM-030-03 |
-| trgtMbrSn | Long | Y | 작성자 | PST.MBR_SN, CMNT.MBR_SN, ADM-030-03 |
+| trgtMbrSn | Long | Y | 작성자, 채팅 상대 신고면 신고된 회원 | PST.MBR_SN, CMNT.MBR_SN, DCLR.TRGT_MBR_SN, ADM-030-03 |
 | trgtMbrNcnm | String | Y | 작성자 닉네임 | MBR.MBR_NCNM, ADM-030-03 |
+| otoChatRoomSn | Long | N | 채팅 상대 신고의 채팅방. 채팅 원문은 주지 않는다 | DCLR.OTO_CHAT_ROOM_SN, 채팅 상대 신고 |
 | sameTargetReports | List<AdminReportSummary> | Y | 최신순 | DCLR, ADM-030-03 |
 | statusHistories | List<AdminReportStatusHistorySummary> | Y | 최신순 | DCLR_STTS_HSTRY, ADM-030-03 |
 
@@ -839,6 +843,7 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | myRole | String | Y | 이 방에서 내 역할. `GUARDIAN`(게시글 작성자) 또는 `SITTER`(지원자). 실행 버튼 결정 | CMU-005-11 |
 | petPrtcMtchSn | Long | N | 이 방의 매칭. 요청 전이면 null | PET_PRTC_MTCH.PET_PRTC_MTCH_SN, CMU-005-11 |
 | mtchDlngSttsCd | String | N | 매칭 진행 상태. 공통코드 PCAG05 | PET_PRTC_MTCH.MTCH_DLNG_STTS_CD, CMU-005-11 |
+| ctptLeft | boolean | Y | 상대가 이 방을 나갔으면 true(상대가 메시지를 보내거나 같은 글로 다시 대화하면 false). 방 안 「상대가 나간 방이에요」 안내와 매칭 요청 버튼 막기에 쓴다 | CHAT_PRTPNT.PTCP_STTS_CD, 나간 사람 화면 리셋(2026-11-26) |
 | created | boolean | Y | 이번 요청으로 방을 새로 만들었는지. `POST /chat-rooms`는 새 방 201, 기존 방 200 | OTO_CHAT_ROOM, CMU-004-05 |
 | cnclDmnd | CareCancelDemandItem | N | 이 매칭의 가장 최근 거래 취소 요청. `GET /chat-rooms/{sn}`에서만 채운다(`POST /chat-rooms`는 null). 매칭이 확정 상태면 동의 외의 요청(요청중·거절·철회), 요청 취소 상태면 동의된 요청만 보이고, 그 밖에는 null | MTCH_CNCL_DMND, CMU-005-06 |
 
@@ -856,9 +861,10 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | myRole | String | Y | 내 역할 `GUARDIAN`·`SITTER`(닉네임 옆 「돌보미/보호자」 표시는 상대 역할이므로 반대로 그린다) | CMU-005-02 |
 | mtchDlngSttsCd | String | N | 거래 상태 배지. 매칭 전이면 null. 공통코드 PCAG05 | PET_PRTC_MTCH.MTCH_DLNG_STTS_CD, CMU-005-02 |
 | lastMsgTypeCd | String | N | 마지막 메시지 유형. 없으면 null. 공통코드 CHTG03 | CHAT_MSG.MSG_TYPE_CD |
-| lastMsgCn | String | N | 초안 그대로. 1행 말줄임. 사진은 「사진을 보냈어요.」, 주소는 「주소를 공유했어요.」 | CHAT_MSG.MSG_CN_ENC (복호화) |
+| lastMsgCn | String | N | 초안 그대로. 1행 말줄임. 사진은 「사진을 보냈어요.」, 주소는 「주소를 공유했어요.」. 내가 나가기 전 메시지는 쓰지 않는다(없으면 null) | CHAT_MSG.MSG_CN_ENC (복호화) |
 | lastMsgDt | LocalDateTime | N | 초안 그대로 | CMU-005-02 |
-| unreadCnt | Integer | Y | 초안 그대로 | CHAT_PRTPNT.LAST_PRSL_MSG_SEQ, CHAT_MSG.MSG_SEQ |
+| unreadCnt | Integer | Y | 초안 그대로. 나갈 때 읽음 위치가 그때의 마지막 메시지로 올라가 나가기 전 메시지는 세지 않는다 | CHAT_PRTPNT.LAST_PRSL_MSG_SEQ, CHAT_MSG.MSG_SEQ |
+| ctptLeft | boolean | Y | 상대가 이 방을 나갔으면 true. 목록 「상대방 나감」 배지 | CHAT_PRTPNT.PTCP_STTS_CD, 나간 사람 화면 리셋(2026-11-26) |
 
 ### ChatUnreadCountResponse
 쓰는 API: GET /chat-rooms/unread-count
@@ -943,14 +949,14 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 
 ### LostReportResponse
 쓰는 API: GET /lost-reports/{lostTpofSn}; POST /lost-reports; PATCH /lost-reports/{lostTpofSn}
-찾았어요 상태면 작성자가 아닌 회원에게 제목·상태·처리 시각만 주고 나머지 N 필드는 null이다(CMU-002-09).
+찾았어요 상태면 작성자가 아닌 회원에게 `pstCn`·`cnpl`·`imgs`(와 작성자 전용 `expryCrtrDt`·`dscvAutoCmntCn`)만 null이고 나머지는 실종 글과 같다(CMU-002-09, 사람 결정 2026-12-01. 본문·사진은 연락처가 섞이기 쉬워 가린다).
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
 | lostTpofSn | Long | Y | | LOST_TPOF.LOST_TPOF_SN |
 | pstSn | Long | Y | 좋아요·댓글·신고에 쓴다 | LOST_TPOF.PST_SN |
-| mbrSn | Long | N | 작성자 회원 번호(댓글 「작성자」 배지). 찾았어요로 닫힌 응답은 null | PST.MBR_SN, CMU-002-07, 추가 요청 2026-10-30 |
+| mbrSn | Long | N | 작성자 회원 번호(댓글 「작성자」 배지) | PST.MBR_SN, CMU-002-07, 추가 요청 2026-10-30 |
 | mbrNcnm | String | N | 작성자 닉네임(화면 "토리맘 · 등록일시"). 파기된 회원(이메일 HMAC `PURGED`)은 「탈퇴한 회원」(탈퇴했지만 파기 전이면 원래 닉네임) | MBR.MBR_NCNM, 화면설계서 SCR-CMU-002-02 |
-| mbrAtchFileSn | Long | N | 작성자 프로필 사진 번호(`GET /files/{번호}`). 사진이 없거나 찾았어요로 닫힌 응답이면 null. 파기된 회원이면 null | MBR.ATCH_FILE_SN, 추가 요청 2026-10-30 |
+| mbrAtchFileSn | Long | N | 작성자 프로필 사진 번호(`GET /files/{번호}`). 사진이 없으면 null. 파기된 회원이면 null | MBR.ATCH_FILE_SN, 추가 요청 2026-10-30 |
 | regDt | LocalDateTime | N | 게시글 등록 일시 | PST.REG_DT, 화면설계서 SCR-CMU-002-02 |
 | pstTtl | String | Y | | PST.PST_TTL, CMU-002-09 |
 | lostTpofSttsCd | String | Y | 공통코드 CMUG03(실종·찾았어요) | LOST_TPOF.LOST_TPOF_STTS_CD, CMU-002-09 |
@@ -979,7 +985,7 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 
 ### LostReportSummary
 쓰는 API: GET /lost-reports
-찾았어요 상태 카드는 작성자가 아니면 N 필드가 null이다(CMU-002-09).
+찾았어요 상태 카드는 작성자가 아니면 `petNm`을 뺀 N 필드가 null이다(CMU-002-09. 이름은 실종 때 이미 공개돼 목록에서는 준다, 사람 결정 2026-11-27).
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
 | lostTpofSn | Long | Y | | LOST_TPOF.LOST_TPOF_SN |
@@ -987,7 +993,7 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 | lostTpofSttsCd | String | Y | 배지·톤다운 구분. 공통코드 CMUG03. 만료(CMUC0008)는 `mineYn=true` 목록에서만 나온다 | LOST_TPOF.LOST_TPOF_STTS_CD, CMU-002-02 |
 | dscvSwtcDt | LocalDateTime | N | | LOST_TPOF.DSCV_SWTC_DT, CMU-002-09 |
 | petSeCd | String | N | 공통코드 PETG01. 카드의 강아지·고양이 구분 | LOST_TPOF.PET_SE_CD, CMU-002-01 |
-| petNm | String | N | 이름 | LOST_TPOF.PET_NM, CMU-002-01 |
+| petNm | String | N | 이름. 남의 찾았어요 글에도 준다(「최근 찾은 반려동물」 문형 「{이름}이/가 무사히 가족의 품으로 돌아갔어요」). 상세 `GET /lost-reports/{sn}`은 지금처럼 비공개 | LOST_TPOF.PET_NM, CMU-002-01, 사람 결정 2026-11-27 |
 | vrtyNm | String | N | 품종. 마스터 품종명, 없으면 직접입력명(카드 "보리 (몰티즈)") | VRTY.VRTY_NM, LOST_TPOF.VRTY_DRCT_INPT_NM, 화면설계서 SCR-CMU-002-01 |
 | thumbAtchFileSn | Long | N | 대표 사진(첫 번째). 사진이 없으면 null | PST_IMG.ATCH_FILE_SN, 화면설계서 SCR-CMU-002-01 4번 |
 | regDt | LocalDateTime | Y | 게시글 등록 일시(카드 "2시간 전") | PST.REG_DT, 화면설계서 SCR-CMU-002-01 |
@@ -1093,8 +1099,9 @@ REST는 보내기·과거 조회·읽음 처리만 맡고, 새 메시지와 읽�
 쓰는 API: POST /reports
 | 필드 | 타입 | 필수 | 검증·설명 | 근거 |
 | --- | --- | --- | --- | --- |
-| pstSn | Long | N | `pstSn`·`cmntSn` 중 하나만 필수 | DCLR.PST_SN, CMU-001-13 |
+| pstSn | Long | N | `pstSn`·`cmntSn`·`otoChatRoomSn` 중 하나만 필수 | DCLR.PST_SN, CMU-001-13 |
 | cmntSn | Long | N | 같은 회원의 같은 댓글 중복 신고 불가 | DCLR.CMNT_SN, CMU-001-13 |
+| otoChatRoomSn | Long | N | 채팅 상대 신고. 대상 회원은 서버가 방에서 정한다. 같은 회원의 같은 방 중복 신고 불가 | DCLR.OTO_CHAT_ROOM_SN, DCLR.TRGT_MBR_SN, 채팅 상대 신고 |
 | dclrRsnCd | String | Y | 공통코드 CMUG04(스팸·광고성/욕설·비방/음란물·유해콘텐츠/개인정보 노출/사기·허위 정보/기타) | DCLR.DCLR_RSN_CD, CMU-001-13 |
 | dclrDtlCn | String | N | 최대 500자. 사유가 기타(CMUC0014)면 필수 | DCLR.DCLR_DTL_CN, CMU-001-13 |
 

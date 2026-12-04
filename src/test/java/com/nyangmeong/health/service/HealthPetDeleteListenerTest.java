@@ -21,6 +21,7 @@ import com.nyangmeong.health.mapper.CheckupAttachmentMapper;
 import com.nyangmeong.health.mapper.CheckupMapper;
 import com.nyangmeong.health.mapper.DailyHealthRecordMapper;
 import com.nyangmeong.health.mapper.EtcInspectionMapper;
+import com.nyangmeong.health.mapper.HealthDashboardWidgetMapper;
 import com.nyangmeong.health.mapper.InspectionValueMapper;
 import com.nyangmeong.health.mapper.ObservationMapper;
 import com.nyangmeong.health.mapper.PrescriptionMapper;
@@ -30,6 +31,7 @@ import com.nyangmeong.pet.domain.PetDeletedEvent;
 /**
  * [검사 - 반려동물 삭제 시 건강기록 삭제]
  * - 모든 건강기록 Mapper 삭제를 반려동물 번호로 호출, 실패하면 예외를 밖으로 (FN-MYP-002-07)
+ * - 대시보드 고른 항목(MBR_DSHBD_WDGT)도 반려동물 번호로 삭제
  */
 class HealthPetDeleteListenerTest {
 
@@ -46,9 +48,11 @@ class HealthPetDeleteListenerTest {
     private final CareScheduleMapper careScheduleMapper = mock(CareScheduleMapper.class);
     private final ObservationMapper observationMapper = mock(ObservationMapper.class);
     private final DailyHealthRecordMapper dailyHealthRecordMapper = mock(DailyHealthRecordMapper.class);
+    private final HealthDashboardWidgetMapper healthDashboardWidgetMapper = mock(HealthDashboardWidgetMapper.class);
     private final HealthPetDeleteListener listener = new HealthPetDeleteListener(careItemMapper,
             repeatPreventionMapper, prescriptionMapper, inspectionValueMapper, etcInspectionMapper,
-            checkupAttachmentMapper, checkupMapper, careScheduleMapper, observationMapper, dailyHealthRecordMapper);
+            checkupAttachmentMapper, checkupMapper, careScheduleMapper, observationMapper, dailyHealthRecordMapper,
+            healthDashboardWidgetMapper);
 
     @Test
     void 반려동물의_건강기록_삭제를_모두_반려동물_번호로_호출한다() {
@@ -66,6 +70,7 @@ class HealthPetDeleteListenerTest {
         verify(observationMapper).deleteCyclesByPetSn(PET, SYSTEM);
         verify(observationMapper).deleteByPetSn(PET, SYSTEM);
         verify(dailyHealthRecordMapper).deleteByPetSn(PET, SYSTEM);
+        verify(healthDashboardWidgetMapper).deleteByPetSn(PET);
     }
 
     @Test

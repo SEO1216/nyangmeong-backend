@@ -60,6 +60,7 @@ public class ObservationController {
     }
 
     @Operation(summary = "관찰 항목 등록(1회차 포함)")
+    @AiTool(name = "draft_observation_item", domain = "health", kind = AiToolKind.CARD)
     @PostMapping(value = "/observation-items", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ObservationItemResponse>> createItem(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long petSn, @Valid @ModelAttribute ObservationItemCreateRequest req) {
@@ -68,6 +69,7 @@ public class ObservationController {
     }
 
     @Operation(summary = "관찰 종료")
+    @AiTool(name = "end_observation_item", domain = "health", kind = AiToolKind.CARD)
     @PostMapping("/observation-items/{obsrvArtclSn}/end")
     public ResponseEntity<ApiResponse<Void>> endItem(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long petSn, @PathVariable Long obsrvArtclSn) {
@@ -85,6 +87,7 @@ public class ObservationController {
     }
 
     @Operation(summary = "관찰 사진")
+    @AiTool(name = "get_observation_photo", domain = "health", kind = AiToolKind.READ)
     @GetMapping("/observation-cycles/{obsrvCyclSn}/photo")
     public ResponseEntity<byte[]> getPhoto(@AuthenticationPrincipal LoginMember me, @PathVariable Long petSn,
             @PathVariable Long obsrvCyclSn) {
@@ -108,6 +111,7 @@ public class ObservationController {
     }
 
     @Operation(summary = "관찰 회차 수정", description = "보낸 항목만 수정한다. 사진은 보내면 교체하고 비울 수 없다. 크기·변화·메모를 비우려면 clearFields에 obsrvSz·obsrvChgCd·memoCn을 보낸다. 그 밖의 이름이나 같은 필드에 값과 비우기를 함께 보내면 400")
+    @AiTool(name = "draft_observation_cycle_update", domain = "health", kind = AiToolKind.CARD)
     @PatchMapping(value = "/observation-cycles/{obsrvCyclSn}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ApiResponse<ObservationCycleResponse>> updateCycle(
             @AuthenticationPrincipal LoginMember me, @PathVariable Long petSn, @PathVariable Long obsrvCyclSn,
@@ -117,6 +121,7 @@ public class ObservationController {
     }
 
     @Operation(summary = "관찰 회차 삭제")
+    @AiTool(name = "delete_observation_cycle", domain = "health", kind = AiToolKind.CARD)
     @DeleteMapping("/observation-cycles/{obsrvCyclSn}")
     public ResponseEntity<ApiResponse<Void>> deleteCycle(@AuthenticationPrincipal LoginMember me,
             @PathVariable Long petSn, @PathVariable Long obsrvCyclSn) {

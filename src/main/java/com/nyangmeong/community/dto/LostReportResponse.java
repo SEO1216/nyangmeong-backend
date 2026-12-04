@@ -9,9 +9,9 @@ import com.nyangmeong.community.domain.LostReportDetail;
 /**
  * [실종 제보 응답]
  * - 상세·등록·수정 공통
- * - 찾았어요 상태면 작성자가 아닌 회원에게 제목·상태·전환 시각만 주고 나머지는 null (FN-CMU-002-09)
+ * - 찾았어요 상태면 작성자가 아닌 회원에게 본문·연락처·사진만 null (FN-CMU-002-09, 사람 결정 2026-12-01)
  * - expryCrtrDt 는 작성자에게만 준다
- * - mbrSn : 작성자 회원 번호(댓글 「작성자」 배지), 찾았어요 비공개 응답은 null
+ * - mbrSn : 작성자 회원 번호(댓글 「작성자」 배지)
  * - dscvAutoCmntCn : 찾았어요를 누르면 달릴 자동 댓글(운영 설정 문구에 펫 이름·조사를 맞춘 것), 작성자이고 실종일 때만
  */
 public record LostReportResponse(
@@ -71,11 +71,14 @@ public record LostReportResponse(
     }
 
     /**
-     * 찾았어요 비공개 응답 (제목·상태·전환 시각만)
+     * 찾았어요 글을 작성자가 아닌 회원이 볼 때 (본문·연락처·사진만 가림. 전단지 사진·본문에 연락처가 섞이기 쉬움)
      */
-    public static LostReportResponse closed(LostReportDetail detail) {
-        return new LostReportResponse(detail.getLostTpofSn(), detail.getPstSn(), detail.getPstTtl(),
-                detail.getLostTpofSttsCd(), detail.getDscvSwtcDt(), null, null, null, null, null, null, null, null, null,
-                null, null, null, null, null, null, null, null, null, null, null, null, null, false, false, null);
+    public static LostReportResponse closed(LostReportDetail detail, boolean liked) {
+        LostReportResponse full = of(detail, null, null, liked, false, null);
+        return new LostReportResponse(full.lostTpofSn(), full.pstSn(), full.pstTtl(), full.lostTpofSttsCd(),
+                full.dscvSwtcDt(), full.mbrSn(), full.mbrNcnm(), full.mbrAtchFileSn(), full.regDt(), null,
+                full.petSeCd(), full.petNm(), full.vrtySn(), full.vrtyNm(), full.colrNm(), full.chrcCn(),
+                full.lastWtnsDt(), full.rgnSn(), full.rgnNm(), full.wtnsPlcNm(), full.wtnsPlcLat(),
+                full.wtnsPlcLot(), null, null, null, full.inqCnt(), full.rcmdtnCnt(), liked, false, null);
     }
 }

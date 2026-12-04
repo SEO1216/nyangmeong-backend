@@ -37,6 +37,14 @@
         <collection property="pets" resultMap="invitationPetResultMap" />
     </resultMap>
 
+    <resultMap id="receivedInvitationResultMap" type="com.nyangmeong.pet.dto.ReceivedCaregiverInvitationSummary">
+        <id     column="JNT_BRUP_INVTN_SN" property="jntBrupInvtnSn" />
+        <result column="SNDR_MBR_NCNM"     property="sndrMbrNcnm" />
+        <result column="REG_DT"            property="regDt" />
+        <result column="INVTN_EXPRY_DT"    property="invtnExpryDt" />
+        <collection property="pets" resultMap="invitationPetResultMap" />
+    </resultMap>
+
     <sql id="effectiveInvitationStatus">
         CASE WHEN I.INVTN_STTS_CD = #{pendingCd} AND I.INVTN_EXPRY_DT &lt;= #{now} THEN #{expiredCd}
              ELSE I.INVTN_STTS_CD
@@ -71,6 +79,29 @@
            AND DEL_YN = 'N'
     </select>
 
+    <select id="selectInvitationsByTargetPet" parameterType="long" resultMap="invitationResultMap">
+        /* 반려동물이 대상인 초대 조회 (삭제 안 된 초대·대상만) */
+        SELECT I.JNT_BRUP_INVTN_SN
+             , I.SNDR_MBR_SN
+             , I.RCVR_MBR_SN
+             , I.INVTN_STTS_CD
+             , I.INVTN_TRGT_EML_ENC
+             , I.INVTN_TRGT_EML_HMAC
+             , I.INVTN_EXPRY_DT
+             , I.ACPT_RFSL_RSPNS_DT
+             , I.INVTN_TKN_HASH
+             , I.DEL_YN
+             , I.REG_DT
+             , I.MDFCN_DT
+             , I.MDFR_ID
+          FROM JNT_BRUP_INVTN I
+          JOIN INVTN_TRGT_PET T
+            ON T.JNT_BRUP_INVTN_SN = I.JNT_BRUP_INVTN_SN
+           AND T.DEL_YN = 'N'
+         WHERE T.PET_SN = #{petSn}
+           AND I.DEL_YN = 'N'
+    </select>
+
     <select id="selectSentList" resultMap="sentInvitationResultMap">
         /* 내가 보낸 공동양육 초대 목록 조회 (최신순, 반려동물별 상태) */
         SELECT I.JNT_BRUP_INVTN_SN
@@ -98,6 +129,38 @@
             ON M.MBR_SN = I.RCVR_MBR_SN
          WHERE I.SNDR_MBR_SN = #{sndrMbrSn}
            AND I.DEL_YN = 'N'
+         ORDER BY I.REG_DT DESC
+                , I.JNT_BRUP_INVTN_SN DESC
+                , T.INVTN_TRGT_PET_SN
+    </select>
+
+    <select id="selectReceivedList" resultMap="receivedInvitationResultMap">
+        /* 내가 받은 공동양육 초대 목록 조회 (로그인 이메일 HMAC 일치, 만료 전 대기중, 최신순) */
+        SELECT I.JNT_BRUP_INVTN_SN
+             , <include refid="com.nyangmeong.global.mapper.MemberDisplay.ncnm"><property name="alias" value="S" /></include> AS SNDR_MBR_NCNM
+             , I.REG_DT
+             , I.INVTN_EXPRY_DT
+             , P.PET_SN
+             , P.PET_NM
+             , P.PET_SE_CD
+             , V.VRTY_NM
+             , P.VRTY_DRCT_INPT_NM
+             , <include refid="effectivePetStatus" /> AS PET_INVTN_STTS_CD
+          FROM JNT_BRUP_INVTN I
+          JOIN MBR S
+            ON S.MBR_SN = I.SNDR_MBR_SN
+          JOIN INVTN_TRGT_PET T
+            ON T.JNT_BRUP_INVTN_SN = I.JNT_BRUP_INVTN_SN
+           AND T.DEL_YN = 'N'
+          JOIN PET P
+            ON P.PET_SN = T.PET_SN
+           AND P.DEL_YN = 'N'
+          LEFT JOIN VRTY V
+            ON V.VRTY_SN = P.VRTY_SN
+         WHERE I.INVTN_TRGT_EML_HMAC = #{invtnTrgtEmlHmac}
+           AND I.DEL_YN = 'N'
+           AND I.INVTN_STTS_CD = #{pendingCd}
+           AND I.INVTN_EXPRY_DT &gt; #{now}
          ORDER BY I.REG_DT DESC
                 , I.JNT_BRUP_INVTN_SN DESC
                 , T.INVTN_TRGT_PET_SN

@@ -2,12 +2,34 @@
 
 ## 지금 하는 것
 
-SCR-AIM-013 대화창 · 피부 사진 분석 지속 관찰 저장 확인 카드 도구 — 끝 (2026-11-24). 새 테이블·내부 API 없이 지속 관찰에 저장(사람 결정). `POST /api/pets/{petSn}/observation-items`에 `@AiTool draft_observation_item`(CARD, multipart), `obsrvRegnCd` `@AiCode("HLTG16")`. 계약 `docs/api/ai.md`(건강 CARD 9)·`health.md`. ai-23 요청. 추가-1 `HealthCardAiToolCatalogTest` CARD 7→8. 검증 `통과`(1회차), 사람 확인 2026-11-24, 시작 2026-11-24 10:04
+코드 튜터 전체 흐름도 — 구현 중 (승인 2026-12-04 15:45, 시작 2026-12-04 15:43)
+
+화면 ID 없음(팀 도구 `.claude/mods/nyangmeong-tutor`, 0.4.0 → 0.5.0). 프론트·ai 저장소 변경 없음, 프론트 연결 없음. 사람 요청 2026-12-04 "흐름 보기가 어렵다 → 전체 흐름도 하나 추가".
+
+- 화면 상태: `Chain.view`(`'flow' | 'stage'`, 없으면 `'stage'`로 읽어 옛 저장값과 호환). `tutor_chain`을 부르면 `'flow'`로 시작, `tutor_focus`를 부르면 `'stage'`. 전체 흐름 화면에서 [단계 읽기 ▶](n)은 1단계로, 단계 화면 머리 줄 [전체 흐름](o)은 흐름도로. 소스 보기 중에는 흐름도를 그리지 않는다 — 바꿀 파일: `hooks/register.tsx`(상태·버튼·`goStage`), `types/index.d.ts` / 완료 조건 `명령:` mod 테스트(`claude plugin test .claude/mods/nyangmeong-tutor`) 전부 통과 + `./gradlew build -q` 0
+- 흐름도 그리기(입력 칸 추가 없음, 지금 `stages`·`io`·`arrow`에서 만든다): 머리 줄에 체인에 나오는 저장소만 고정 순서(프론트·AI 서버·백엔드·DB)로 세로 줄(`│`)을 세운다. 단계마다 그 레인 줄 위에 `● 2. AI 제목` 메모 한 줄. 레인이 바뀌는 단계 사이에 화살표 한 줄(`├──────▶│`, 왼쪽→오른쪽이든 반대든)과 그 위 이름 줄 = 다음 단계 `io.head`(http·sql), 없으면 앞 단계 마지막 박스 `arrow`. 마지막 레인이 첫 레인과 다르면 첫 레인으로 돌아오는 점선 `◀┄┄┄` 화살표 한 줄(이름은 `응답`). 단계 메모 줄은 눌러서 그 단계로 간다(`plain` 버튼). 레인 칸 폭은 패널 폭 ÷ 레인 수(최소 8칸), 이름이 길면 다음 줄로 넘긴다(자르지 않음) — 바꿀 파일: `hooks/register.tsx` / 완료 조건 `명령:` 새 테스트 `hooks/flow.test.tsx`: 체인 직후 패널에 레인 머리(`프론트`·`백엔드`·`DB`, 없는 `AI 서버`는 없음), 단계 메모, 레인이 바뀌는 곳 화살표와 `POST /api/logs` 이름, 돌아오는 `◀` 화살표가 보이고 코드 박스는 안 보인다. 메모를 누르면 그 단계 화면, [전체 흐름]으로 돌아온다, `tutor_focus` 뒤엔 단계 화면. `화면:` 튜터로 한 기능을 띄워 첫 화면이 흐름도
+- 기존 테스트: 체인 직후 단계 화면을 기대하는 `stages.test.tsx`·`register.test.tsx`는 체인 뒤 `tutor_focus`(stage 0)를 한 줄 넣어 단계 화면에서 확인하도록 고친다(기대값은 그대로)
+- 글자 요약(`asText`)에 `전체 흐름:` 줄들(`프론트 → AI 서버: POST /ai/conversations`)을 큰 흐름 줄 아래에 — 완료 조건 `명령:` 테스트에서 결과 글자 확인
+- SKILL.md: 4-6 채팅 3줄 뒤 "패널 첫 화면은 전체 흐름도" 안내, 레인이 바뀌는 단계에는 `io.head`(메서드·경로·SQL)를 꼭 넣는다(흐름도 화살표 이름이 된다), 5절 첫 `tutor_focus`가 단계 화면으로 넘긴다, 7절 마무리에서 `tutor_focus` 없이 [전체 흐름](o)으로 다시 볼 수 있다고 안내. README 패널 모양 0.5.0 줄, `plugin.json` 0.5.0 — 완료 조건 `화면:` 튜터 실행 시 흐름도가 먼저 뜬다
+
+### 추가 요청
+
+| 추가-1 | `hooks/register.tsx`, `hooks/flow.test.tsx`, `skills/tutor/SKILL.md`, `README.md` | `명령:` mod 테스트 통과(흐름도 화면에 [단계 읽기 ▶] 버튼이 없고, 흐름도 아래에 단계마다 `1. 이름 — desc` 번호 붙은 글이 보인다. 단계 이동은 흐름도의 단계 메모를 눌러서) + `./gradlew build -q` 0 | 요청 2026-12-04 15:55 "단계 읽기 버튼을 없애고 텍스트만 두고 하단에 각 단계별로 넘버링해서 텍스트로 정리, 각 단계는 흐름도에서 클릭해서 갈 수 있다" |
+
+새 의존성: 없음
 
 ## 다음에 할 것
 
-- SCR-AIM-013 피부 분석 지속 관찰 카드 연결 남음: 걸치는 기능 FN-HLT-002-20~25·32 (ai 저장소 `data/tools.snapshot.json` 갱신, 피부 분석 뒤 새 항목은 `draft_observation_item`·관찰 중인 같은 항목은 `list_observation_items` 뒤 `draft_observation_cycle` 확인 카드, 판정 사진 1024px JPEG을 `file`로, 분석 결과는 `memoCn` 200자 글, 부위 HLTG16은 회원이 고름. ai-23, ai 세션)
-- SCR-AIM-013 검사 수치 카드 연결 남음: 프론트 연결 대화창 PDF 첨부 허용(`ChatInput.jsx`)·`POST /ai/conversations/{aiCnvrsRoomSn}/checkup-card` 연결, LJS 프론트 저장소에서 /start. ai 쪽은 끝(ai #104·#105, 2026-11-24 확인)
+- 코드 튜터 0.4.0 머지 뒤(사람): 각자 튜터 실행 → 최신화 안내 → `/reload-plugins`. 이 PC는 설치 캐시 0.3.0 폴더를 작업본으로 덮어써 확인했다(머지 뒤 자동 최신화로 바뀜). PR #343 병합됨
+- SCR-AIM-012 파일 GET 6개 연결 남음: ai 세션(ai-95) — `tool_prompts.yaml` 6개 설명(PDF 첨부는 열 수 없음, `part`는 full·face)·`tools.snapshot.json`. PR을 올리면 ai-95에 브랜치·PR 번호를 알린다. PR 본문에 알림: JAJ(`CheckupAttachmentController.getFile`)·SJM(`ReceiptController.getImage`·`PetCharacterController.getCharacterImage`·`ItemController.getImage`)·KSJ(`InquiryController.getImage`)에 `@AiTool` 한 줄, 경로·응답 변경 없음. 관찰 사진 `get_observation_photo`는 ai 연결 끝(2026-12-01, ai-95)
+- SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
+- 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)
+- AI 매니저 대응 범위 다음(사람 결정 2026-11-26·27): 도메인별 쓰기 카드 후보를 도메인마다 /start(pet은 2026-11-27 8개 끝·메인 바로가기 저장은 최상위 배열이라 뺌, health는 2026-11-27 6개 끝, 나머지 health 후보 8개는 뺌, place는 2026-11-27 즐겨찾기 저장 1개 끝, support 1:1 문의 쓰기 3개는 뺌(사람 2026-11-27). 회원은 2026-11-27 닉네임·프로필 사진 2개 끝(휴대전화번호는 뺌). 가계부 여러 건·조건 전체 삭제는 2026-11-27 끝(쿼리 번호 목록 칸), 남은 쓰기 카드 후보 없음. JAJ에게 표시·400 칸 이름만 바뀌었다고 알린다. 프론트 `milestones/LJS.md`에 `건강 등록·종료 카드 실행 확인 — 대기` 절 넣음. 서비스 400 칸 이름 포함, 남의 도메인은 담당과 먼저). 알림 설정 저장 카드는 2026-11-27 끝(enum 칸 `values`). 멀티모달 GET 7개는 2026-12-01 끝(채팅 사진·관리자·내부 파일 GET은 뺌). 채팅 읽기·`GET /members/me`는 일부러 뺌(상대 회원 글·복호화 개인정보). 표의 뺌(인증·탈퇴·비밀번호·이메일 변경·채팅 쓰기·신고·차단·좋아요·커뮤니티 글·댓글 쓰기·펫돌봄 거래 단계)에는 붙이지 않는다
+- 공용 DB 시드 적용함(2026-12-03 11:41~11:49, 백업 뒤 seedClean·seedData 종료 0). 남은 README 적용 순서: 9 캐릭터, 10 사진, 11 FAQ 51. 시드가 fixed-accounts의 관리자 비밀번호를 fixed-password로 바꿔 랜딩 [관리자 로그인](프론트 데모 비밀번호는 app.seed.password 값)이 막혔다 → 사람이 시드 전 해시로 되돌림. 이 PC 로컬 설정은 fixed-accounts에서 관리자를 뺐다. 팀 공유 설정도 같은 문제(관리자를 빼거나 프론트 데모 관리자 비밀번호를 맞춘다) — 디스코드 공유본 고칠지 정하기(아이템은 판매 중 58~87이 남는다, 2026-12-01). 로컬 확인용 `nyangmeong_check`는 확인 뒤 DROP. 먼저 팀에 알린다(테스트 계정 201~216의 반려동물·글이 새 데이터로 바뀌고 가짜 장소 512곳이 지워진다), 공용 DB 전체 mysqldump 백업
+- 정하기(사람): 남긴 테스트 계정 닉네임(냥멍44975548·bbbbbbbbbb·냥멍TEST·dev60 등)이 주인공 알림·댓글에 보인다. 시연 전에 바꿀지
+- 도메인별 시드 확인 요청(PR에서): member YAY, pet·expense SJM, health JAJ, community·support KSJ
+- 정리(사람): 로컬 확인용 DB `nyangmeong_demo_seed`·`nyangmeong_seedcheck`와 로컬에 받은 공용 DB 덤프(암호문 있음)를 지운다
+- 채팅 상대 회원 신고 관리자 화면(KSJ 요청, 2026-11-24): 프론트 연결 관리자 신고 화면 ① 대상 종류 「회원」 필터·표시(`targetType=MEMBER`) ② 회원 신고 상세에서 「블라인드」 선택지 숨김 ③ 회원 신고 상세에 대상 회원·채팅방(`otoChatRoomSn`, 목록 대상 내용은 그 방의 돌봄 글 제목) 표시, LJS 프론트 저장소에서 /start. 백엔드(`ReportMapper.xml` 대상 3분기, `AdminReportService` 회원 정지·블라인드 400·복구 409, `MemberSuspensionService.suspendBySystem`, DCLR v0.15 변경 절)는 KSJ가 고친다. KSJ 백엔드는 develop에 병합됨(1b477ce, 2026-11-24 확인), 연결 가능
 - 작업 트리(사람): 작업 전부터 있던 `src/main/resources/logback-spring.xml` 변경(`jdbc.resultsettable` 로거 삭제, root에 `ROLLING_FILE`)은 `git stash`에 보관(2026-11-23 "LJS: 기획 밖 logback-spring.xml 변경 보관…"). 쓰려면 `git stash pop` 후 따로 커밋
 - 사람(SCR-MAN-001 튜토리얼): ERDCloud `MBR`에 `TUTRL_VIEW_YN`은 넣었고(2026-11-20, 도메인 `여부C1`·기본 'N'·NOT NULL) 맨 끝에 붙어 있어 화면에서 `D7_BFHD_NOTI_YN` 뒤로 옮긴다. ERD 버전 v0.15 여부 정하기. YAY에게 `member`에 컬럼 하나·API 두 개 추가를 알린다. 공용 DB 시드 회원 12(씩씩한산책러)는 확인용으로 'N'으로 바꿔 둠(2026-11-20), 되돌리려면 `UPDATE MBR SET TUTRL_VIEW_YN='Y' WHERE MBR_SN=12;`
 - 사람(SCR-ADM-070 굽기를 그림 참고로만): (공용 DB 기준 SQL v0.14 (19)는 실행돼 있음, 검증용 아이템 55는 2026-11-19 지움·첨부파일 4922 `USE_YN=N`) ERDCloud `ITEM.BAKE_IMG_REF_YN`이 맨 끝에 붙어 있어 화면에서 `NTSL_YN` 뒤로 옮긴다. 기존 아이템은 서버 관리자 화면에서 픽셀 그림을 새로 올리며 굽기를 켠다(그 전에는 새 캐릭터에 굽지 않음, 서버의 옛 아이템 그림 경로 문제로 1번 main에서 49·51·53 bake-image 실패 보고 있음)
@@ -22,26 +44,19 @@ SCR-AIM-013 대화창 · 피부 사진 분석 지속 관찰 저장 확인 카드
 - 데이터 문제(SCR-ADM-071, SJM·팀과 정한다): 공용 DB `CARE_MSN`을 다시 넣어 번호가 22부터라 옛 `DAY_MSN` 22,772행이 없는 `CARE_MSN_SN`(1~21)을 가리킨다. 케어미션 배치는 11-10 이후 다시 성공한다(2026-11-16 확인, 실패는 11-11~13의 3건). 남은 것은 이 옛 행을 지울지 정하는 것
 - SCR-ADM-051 남김: FN-ADM-051-04 기능별 동의 2종(펫돌봄 이용수칙 `CARE_RULE`·실종 개인정보 공개 동의 `LOST_PRIVACY`). 커뮤니티가 동의 문구를 `TRMS`에서 읽게 될 때(KSJ) 넣는다. 그때 가입 쪽 쿼리 4개(`TermsMapper.xml` 가입 목록·가입 동의 검사·복구 빠진 필수 약관·관리자 회원 상세 약관 동의)가 섞이지 않게 가르는 방법(컬럼 추가 등)을 YAY와 정한다
 - 정하기: 뉴스 제외 키워드(AIMC0040) 편집 화면. 기준 데이터 주석에 "관리자 SCR-ADM-050에서 편집"이라고 돼 있지만 기능명세서·화면설계서·프론트 가정에 없어 만들지 않았다. 넣는다면 명세에 기능 ID를 추가하고 같은 키워드 API에 용도 구분을 더한다
-- SCR-ADM-022 연결 남음: FN-ADM-022-02 완료 사진 보기. `/api/files/{atchFileSn}`은 로그인 회원 누구나 여는 분류(`FileCategory` SHARED)만 열어 지금 완료 사진(시드 3543·3544)은 404다. 완료 사진 업로드가 아직 없어(KSJ) 저장 경로를 정할 때 관리자가 볼 방법(공개 경로 또는 관리자 이미지 API)을 같이 정한다
 - SCR-MYP-031 연결 남음: FN-AIM-013-06 가계부 출처 영수증 다시 열기 (프론트 연결 가계부 화면의 영수증 다시 열기, 화면 SJM, 프론트 저장소에서 /start). SJM에게 알린다: `GET /api/receipts/{recptSn}`을 `petSn` 없이 부르면 된다(응답 `petSn` null, `docs/api/receipt.md`). 프론트 저장소 가계부 담당(SJM) 마일스톤 `## 제외` 앞에 넣을 절(사람): `## SCR-MYP-031 영수증 업로드 · 가계부 출처 영수증 다시 열기 연결 — 대기`(기능: 명세 기능 ID 추가 없음, 걸치는 기능 FN-AIM-013-06·FN-MYP-031-03 / 기다리는 것: 백엔드 SCR-MYP-031 가계부 출처 다시 열기(LJS, 끝) / 완료 조건: 가계부 화면에서 올린 영수증을 `petSn` 없이 다시 열어 인식 결과 확인 모달이 뜬다)
 - 참고(SCR-ADM-070): 새 아이템 12개는 이미지가 빨간 리본·노란 우비와 같다(디자인 이미지가 오면 교체)
-- SCR-ADM-042 연결 남음: FN-ADM-042-08 (작성자 매칭 목록. SCR-ADM-022 상세는 모집글 번호 기준이라 문의 작성자 기준 목록(`?mbrSn=`)이 필요하면 따로 만든다, KSJ 협의)
-- 정하기: 옛 흐름으로 만든 캐릭터(시드 포함)는 맨몸 시트가 없어 미리보기가 404 `PIXEL_CHARACTER_NOT_FOUND`이고, 결과 사진이 있어 다시 생성도 `PIXEL_CHARACTER_ALREADY_EXISTS`로 막힌다(ai-d1 확인, 2026-11-02). 시트를 채울지(재생성), 시드를 새 흐름으로 다시 만들지 정한다
 - 굽기 켜기 전(AI 저장소와 함께): 백그라운드 호출이 쿠키를 쓰므로 `access_token`(30분)이 생성·굽기 중에 만료되면 성공 보고·시트 저장이 401이다. 성공 보고를 잃은 작업은 10분 뒤 시간 초과로 실패하고 다시 요청할 수 있다
-- 판단 필요(시드): 시드의 자동 블라인드 이력 18건은 사유가 `신고 누적으로 블라인드`라 `신고 누적`과 달라 자동 블라인드 탭에 나오지 않는다. 시드를 고칠지 탭 판별을 넓힐지 정한다. 이 코드 이전에 자동 삭제된 댓글도 나오지 않는다
 - 실제 DB 확인 범위(SCR-ADM-020): 사람 확인 내용은 `확인`이라고만 기록됐다. 검증 에이전트는 공용 DB라 블라인드·복구·댓글 삭제 성공 경로를 실행하지 않았다
 - 실행해 보지 못한 SQL(SCR-ADM-011): 재동의 시 최신 1행, 동의 기록 없는 약관(`TermsMapper.selectAdminAgreementList`), 해제된 연동 제외(`PetMapper.selectAdminList`). 자동 테스트는 매퍼 목이고 공용 DB에 해당 데이터가 없어 SQL 읽기로만 확인했다. 파기 회원 상세도 데이터가 없어 코드로만 확인했다
 - 판단 필요(SCR-ADM-113): 지정 기록이 없는 기존 관리자는 `apntDt`가 null이다. `MBR_AUTHRT_CD`에 인덱스가 없어 해제 트랜잭션 동안 `MBR`의 많은 행이 잠길 수 있다(부하 상황 확인 안 함)
 - 탈퇴 파기 남은 범위: 채팅 원문(REQ-NFR-002, 채팅 구현 뒤 KSJ와 `scheduler`로 묶는다), 프로필 파일 실물(`FileStore`에 삭제 없음, 지금은 연결만 끊는다), 게시물·댓글·포인트·반려동물·건강기록(정책 미확정, `docs/api/issues.md` 8번)
 - 판단 필요: 구현 계획에는 정지 안내 알림이 있으나 기능명세서에 없어 넣지 않았다. `suspnDayCnt`가 빠진 정지 요청은 영구 정지로 처리된다(프론트 계약). 만료 배치는 하루 한 번이라 00:00에 서버가 내려가 있으면 수동 실행 전까지 정지가 이어진다
-- 확인 못 함: 검증의 `dev-tokens`(회원 1·2)가 공용 DB에 세션을 남겼는지 확인 못 함
-- SCR-ADM-112 연결 남음: FN-ADM-112-02 ai 연결(프론트 화면은 끝, 프론트 #491): Python이 `POST /internal/ai/external-api-calls`를 부른다, 호출마다 쿠키가 있어야 하고 쿠키 없는 백그라운드 호출은 기록되지 않는다, ai 세션. 2026-11-24 ai develop에 호출 없음
+- SCR-ADM-112 연결 남음: FN-ADM-112-02 ai 연결(프론트 화면은 끝, 프론트 #491): Python이 `POST /internal/ai/external-api-calls`를 부른다, 호출마다 쿠키가 있어야 하고 쿠키 없는 백그라운드 호출은 기록되지 않는다, ai 세션. 토큰은 수만 본다: 입력 = input + 캐시 읽기 + 캐시 쓰기, 출력 = output, 캐시 칸은 추가하지 않는다(사람 2026-11-24, ai-23에 전달). 2026-11-24 ai develop에 호출 없음
 - 배치 위험(판단 필요): 서버 기동 때 공용 DB의 실행중 행을 서버 구분 없이 실패로 바꾼다(끝나면 실제 결과로 덮어씀)
 - PR 전 확인(사람): `LoginService`에 관리자 로그인 기록을 넣은 것을 YAY와 협의. 저장소에 협의 기록 없음
-- 공통코드 화면(SCR-ADM-100) 제외 후속(사람, 2026-11-01 결정: 코드 변경이 드물어 만들지 않고 SQL로 처리): 요구사항정의서 REQ-ADM-010, 관리자 기능명세서·화면설계서 SCR-ADM-100, IA 구조도(DMS)를 고치고 프론트 사이드바 메뉴를 뺀다. `docs/admin/implementation-plan.md`는 반영함. 다시 만들게 되면: 공통코드 enum 44개 중 값마다 로직이 갈리는 enum은 추가해도 쓸 수 없고, `InspectionArticle` 등 허용 목록 enum은 DB 검사로 바꿔야 추가한 코드를 쓸 수 있다
 - 관리자 다음 마일스톤 전 확인(사람): 구현 계획 6절 확인 항목(인기 포토 제외·RSS 피드·알림 기본값 저장 위치, 기준정보 28번). REQ-ADM-014~022 요구사항정의서 반영은 별도 에이전트가 맡는다(2026-10-30 사람). 다른 담당 도메인 화면은 계획 2절 "협의" 표대로 먼저 이야기한다. 감사 로그가 필요한 관리자 기능은 `AdminTaskLogService.record`를 `@Transactional` 안에서 부른다
 - SCR-AIM-002 연결 남음: FN-AIM-002-02·11 (Python AI 서버가 `GET /internal/ai/settings`를 붙인다, ai 세션). PR을 올리면 ai 세션에 PR 번호와 계약(경로·응답 `AiSettingResponse`)을 알린다(ai 저장소 `docs/api/internal.md`와 같은 때 병합) 2026-11-24 ai develop `get_ai_settings()`는 아직 고정값
-- 시드 사진(파일 저장): 공용 DB(`pawever`)는 옛 시드라 사진 경로가 날짜 폴더여서 `/api/files/{번호}`로 404다. 다음에 공용 시드를 넣을 때 반영. 기존 `uploads/` 파일은 새 루트로 옮기거나 `seedFiles` 다시
 - 운영(사람): 서버에 저장 폴더와 쓰기 권한, nginx `client_max_body_size` 10m 이상. SJM에게 알린다: 캐릭터 결과·착용 이미지는 로그인 회원 누구나(`FileCategory` SHARED), 착용 시트는 도메인 API 전용이다. 공동양육자에게만 보이게 하려면 `FileCategory`를 OWNER로 바꾸고 캐릭터 이미지 API로 준다
 - 프론트 저장소: 같은 이름 스크립트에 같은 macOS 수정(`$( )` 안 `case (패턴)`, `sed -E`, `sed -i` 대신 임시 파일·`mv`, `{…;}`, 한글 앞 `cut -c` 대신 `sed`)을 적용하고, 커밋 전인 `verify-loop.sh` `scripts` 보호·verify·end 스킬 수정과 함께 프론트 PR
 - 하네스 아직 못 돌려 본 것: `pr-prep.sh --allow-dirty`(다음 PR 때), 검증 3회 실패 넘기기(다음 화면 작업) / 정하기: 프론트 `start` 스킬에도 `docs/api`(백엔드 저장소) 기준 줄을 넣을지

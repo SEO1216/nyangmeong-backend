@@ -3,6 +3,7 @@ package com.nyangmeong.community.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -276,12 +277,12 @@ class LostReportServiceTest {
     }
 
     @Test
-    void 찾았어요로_닫힌_응답은_글쓴이_번호가_없다() {
+    void 찾았어요_글도_다른_회원에게_글쓴이_번호를_준다() {
         when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(detail(FOUND, LocalDateTime.now().plusDays(20)));
 
         LostReportResponse res = service.getReport(OTHER, LOST);
 
-        assertThat(res.mbrSn()).isNull();
+        assertThat(res.mbrSn()).isEqualTo(MBR);
     }
 
     @Test
@@ -297,14 +298,14 @@ class LostReportServiceTest {
     }
 
     @Test
-    void 찾았어요로_닫힌_응답은_프로필_사진_번호가_없다() {
+    void 찾았어요_글도_다른_회원에게_작성자_프로필_사진_번호를_준다() {
         LostReportDetail closed = detail(FOUND, LocalDateTime.now().plusDays(20));
         closed.setMbrAtchFileSn(25L);
         when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(closed);
 
         LostReportResponse res = service.getReport(OTHER, LOST);
 
-        assertThat(res.mbrAtchFileSn()).isNull();
+        assertThat(res.mbrAtchFileSn()).isEqualTo(25L);
     }
 
     @Test
@@ -340,21 +341,69 @@ class LostReportServiceTest {
     }
 
     @Test
-    void 찾았어요_글은_다른_회원에게_제목_상태_시각만_준다() {
+    void 찾았어요_글은_다른_회원에게_본문_연락처_사진만_가린다() {
         LostReportDetail found = detail(FOUND, LocalDateTime.now().plusDays(20));
         found.setDscvSwtcDt(LocalDateTime.of(2026, 10, 29, 10, 0));
+        found.setChrcCn("왼쪽 귀 점");
         when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(found);
+        when(postMapper.existsLike(PST, OTHER)).thenReturn(true);
 
         LostReportResponse res = service.getReport(OTHER, LOST);
 
+        assertThat(res.pstCn()).isNull();
+        assertThat(res.cnpl()).isNull();
+        assertThat(res.imgs()).isNull();
+        assertThat(res.expryCrtrDt()).isNull();
+        assertThat(res.dscvAutoCmntCn()).isNull();
         assertThat(res.pstTtl()).isEqualTo("보리를 찾습니다");
         assertThat(res.lostTpofSttsCd()).isEqualTo(FOUND);
         assertThat(res.dscvSwtcDt()).isNotNull();
-        assertThat(res.cnpl()).isNull();
-        assertThat(res.pstCn()).isNull();
-        assertThat(res.petNm()).isNull();
-        assertThat(res.wtnsPlcLat()).isNull();
-        assertThat(res.imgs()).isNull();
+        assertThat(res.mbrSn()).isEqualTo(MBR);
+        assertThat(res.mbrNcnm()).isEqualTo("토리맘");
+        assertThat(res.petNm()).isEqualTo("보리");
+        assertThat(res.vrtyNm()).isEqualTo("말티즈");
+        assertThat(res.colrNm()).isEqualTo("흰색");
+        assertThat(res.chrcCn()).isEqualTo("왼쪽 귀 점");
+        assertThat(res.rgnNm()).isEqualTo("전북특별자치도 전주시");
+        assertThat(res.wtnsPlcLat()).isEqualTo(LAT);
+        assertThat(res.wtnsPlcLot()).isEqualTo(LOT);
+        assertThat(res.liked()).isTrue();
+        assertThat(res.owner()).isFalse();
+        verify(fieldCryptoService, never()).decrypt(anyString());
+        verify(postMapper, never()).selectImages(anyLong());
+    }
+
+    @Test
+    void 찾았어요_글도_다른_회원이_보면_조회수를_하루_한_번_올린다() {
+        when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(detail(FOUND, LocalDateTime.now().plusDays(20)));
+        when(postMapper.insertViewIgnore(PST, OTHER)).thenReturn(1);
+
+        LostReportResponse res = service.getReport(OTHER, LOST);
+
+        verify(postMapper).updateInqCnt(PST);
+        assertThat(res.inqCnt()).isEqualTo(11);
+    }
+
+    @Test
+    void 게시_기간이_지난_찾았어요_글도_다른_회원이_볼_수_있다() {
+        when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(detail(FOUND, LocalDateTime.now().minusDays(1)));
+
+        LostReportResponse res = service.getReport(OTHER, LOST);
+
+        assertThat(res.petNm()).isEqualTo("보리");
+    }
+
+    @Test
+    void 찾았어요_글을_작성자가_보면_본문_연락처_사진을_모두_준다() {
+        when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(detail(FOUND, LocalDateTime.now().plusDays(20)));
+        when(fieldCryptoService.decrypt("enc")).thenReturn("010-1234-5678");
+        when(postMapper.selectImages(PST)).thenReturn(List.of());
+
+        LostReportResponse res = service.getReport(MBR, LOST);
+
+        assertThat(res.pstCn()).isEqualTo("서곡동 인근");
+        assertThat(res.cnpl()).isEqualTo("010-1234-5678");
+        assertThat(res.imgs()).isNotNull();
         verify(postMapper, never()).insertViewIgnore(anyLong(), anyLong());
     }
 
@@ -717,17 +766,17 @@ class LostReportServiceTest {
     @Test
     void 연장_창_안이면_연장한다() {
         when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(missing());
-        when(lostReportMapper.updateRenewed(LOST, MISSING)).thenReturn(1);
+        when(lostReportMapper.updateRenewed(LOST, MISSING, 30)).thenReturn(1);
 
         service.renew(MBR, LOST);
 
-        verify(lostReportMapper).updateRenewed(LOST, MISSING);
+        verify(lostReportMapper).updateRenewed(LOST, MISSING, 30);
     }
 
     @Test
     void 연장_창_밖이거나_이미_연장했으면_400() {
         when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(missing());
-        when(lostReportMapper.updateRenewed(LOST, MISSING)).thenReturn(0);
+        when(lostReportMapper.updateRenewed(LOST, MISSING, 30)).thenReturn(0);
 
         assertError(() -> service.renew(MBR, LOST), ErrorCode.LOST_REPORT_NOT_RENEWABLE);
     }
@@ -737,7 +786,7 @@ class LostReportServiceTest {
         when(lostReportMapper.selectDetail(LOST, NORMAL)).thenReturn(missing());
 
         assertError(() -> service.renew(OTHER, LOST), ErrorCode.NOT_OWNER);
-        verify(lostReportMapper, never()).updateRenewed(anyLong(), anyString());
+        verify(lostReportMapper, never()).updateRenewed(anyLong(), anyString(), anyInt());
     }
 
     private LostReportDetail alarmDetail() {

@@ -11,6 +11,7 @@ import com.nyangmeong.pet.domain.JntBrupInvtn;
 import com.nyangmeong.pet.domain.JntBrupInvtnSttsHstry;
 import com.nyangmeong.pet.dto.CaregiverInvitationPetSummary;
 import com.nyangmeong.pet.dto.CaregiverInvitationSummary;
+import com.nyangmeong.pet.dto.ReceivedCaregiverInvitationSummary;
 
 /**
  * [공동양육 초대 Mapper]
@@ -26,9 +27,22 @@ public interface CaregiverInvitationMapper {
     JntBrupInvtn selectInvitation(@Param("jntBrupInvtnSn") Long jntBrupInvtnSn);
 
     /**
+     * 반려동물이 대상인 초대 조회 (삭제 안 된 초대·대상만)
+     */
+    List<JntBrupInvtn> selectInvitationsByTargetPet(@Param("petSn") Long petSn);
+
+    /**
      * 내가 보낸 초대 목록 조회
      */
     List<CaregiverInvitationSummary> selectSentList(@Param("sndrMbrSn") Long sndrMbrSn,
+            @Param("pendingCd") String pendingCd, @Param("acceptedCd") String acceptedCd,
+            @Param("rejectedCd") String rejectedCd, @Param("expiredCd") String expiredCd,
+            @Param("now") LocalDateTime now);
+
+    /**
+     * 내가 받은 만료 전 대기 초대 목록 조회
+     */
+    List<ReceivedCaregiverInvitationSummary> selectReceivedList(@Param("invtnTrgtEmlHmac") String invtnTrgtEmlHmac,
             @Param("pendingCd") String pendingCd, @Param("acceptedCd") String acceptedCd,
             @Param("rejectedCd") String rejectedCd, @Param("expiredCd") String expiredCd,
             @Param("now") LocalDateTime now);

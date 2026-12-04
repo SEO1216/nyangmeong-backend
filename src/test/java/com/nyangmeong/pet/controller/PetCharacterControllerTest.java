@@ -73,6 +73,17 @@ class PetCharacterControllerTest {
 
     @Test
     @WithMockLoginMember
+    void 초대_받는_사람의_전체_이미지는_403() throws Exception {
+        when(pixelCharacterService.getCharacterImage(1L, 77L, CharacterImagePart.FULL))
+                .thenThrow(new CustomException(ErrorCode.PET_ACCESS_DENIED));
+
+        mockMvc.perform(get("/api/pets/77/character-image"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("PET_ACCESS_DENIED"));
+    }
+
+    @Test
+    @WithMockLoginMember
     void 알_수_없는_범위는_400_INVALID_INPUT_VALUE() throws Exception {
         mockMvc.perform(get("/api/pets/10/character-image").param("part", "body"))
                 .andExpect(status().isBadRequest())

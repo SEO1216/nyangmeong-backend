@@ -72,7 +72,8 @@ class PetServiceTest {
     private static final String MALE = "PETC0003";
     private static final String WHITE = "PETC0006";
     private static final String DIRECT_COLOR = "PETC0017";
-    private static final String DOG_ONLY_COLOR = "PETC0011";
+    private static final String DOG_ONLY_COLOR = "PETC0010";
+    private static final String RETIRED_COLOR = "PETC0011";
     private static final String CAT_ONLY_COLOR = "PETC0014";
     private static final String PRIMARY = "PETC0018";
     private static final String CO_PARENT = "PETC0019";
@@ -97,7 +98,7 @@ class PetServiceTest {
         when(settingService.get()).thenReturn(setting);
         when(codes.search("PETG01")).thenReturn(codeList(DOG, CAT));
         when(codes.search("PETG02")).thenReturn(codeList(MALE, "PETC0004"));
-        when(codes.search("PETG03")).thenReturn(codeList(WHITE, DIRECT_COLOR, DOG_ONLY_COLOR, CAT_ONLY_COLOR));
+        when(codes.search("PETG03")).thenReturn(codeList(WHITE, DIRECT_COLOR, DOG_ONLY_COLOR, CAT_ONLY_COLOR, RETIRED_COLOR));
         when(mapper.existsVrty(15L, DOG)).thenReturn(true);
         when(mapper.selectVrtyNm(15L)).thenReturn("푸들");
         doAnswer(inv -> {
@@ -381,6 +382,20 @@ class PetServiceTest {
     void 고양이에_강아지_전용_털색을_보내면_400() {
         assertCode(() -> service.createPet(MBR, colorCreate(CAT, DOG_ONLY_COLOR)), ErrorCode.INVALID_INPUT_VALUE);
         verify(mapper, never()).insertPet(any());
+    }
+
+    @Test
+    void 강아지와_고양이_모두_저장_중지된_얼룩_털색은_400() {
+        assertCode(() -> service.createPet(MBR, colorCreate(DOG, RETIRED_COLOR)), ErrorCode.INVALID_INPUT_VALUE);
+        assertCode(() -> service.createPet(MBR, colorCreate(CAT, RETIRED_COLOR)), ErrorCode.INVALID_INPUT_VALUE);
+        verify(mapper, never()).insertPet(any());
+    }
+
+    @Test
+    void 수정에서_얼룩_털색을_보내면_400() {
+        assertCode(() -> service.updatePet(MBR, PET, colorUpdate(null, RETIRED_COLOR)),
+                ErrorCode.INVALID_INPUT_VALUE);
+        verify(mapper, never()).updatePet(any(), anyString());
     }
 
     @Test
@@ -726,6 +741,76 @@ class PetServiceTest {
         assertThat(event.getValue().notiTtl()).isEqualTo("뭉치의 기록이 정리되어 공동양육 연동이 해제되었어요");
         assertThat(event.getValue().mvmnPath()).isEqualTo("/mypage/pets");
         verify(mapper, never()).updateRepresentativeOff(anyLong(), anyString());
+    }
+
+    private BrupRel memberRel(Long brupRelSn, Long petSn, String roleCd) {
+        BrupRel rel = rel(roleCd, "N");
+        rel.setBrupRelSn(brupRelSn);
+        rel.setPetSn(petSn);
+        rel.setMbrSn(MBR);
+        return rel;
+    }
+
+    @Test
+    void 파기는_주양육_반려동물을_삭제하고_공동양육_연동은_그_연동만_해제한다() {
+        when(mapper.selectLinkedRelsByMember(MBR)).thenReturn(List.of(memberRel(10L, PET, PRIMARY),
+                memberRel(11L, 200L, PRIMARY), memberRel(12L, 300L, CO_PARENT)));
+        when(mapper.selectPet(200L)).thenAnswer(inv -> storedPet());
+        when(mapper.updatePetDelete(PET, "1")).thenReturn(1);
+        when(mapper.updatePetDelete(200L, "1")).thenReturn(1);
+        when(mapper.selectLinkedCoParentRels(anyLong(), eq(CO_PARENT)))
+                .thenReturn(List.of(target(60L, 7L, CO_PARENT)));
+        when(mapper.updateBrupRelUnlink(anyLong(), eq("1"))).thenReturn(1);
+
+        service.purgeMemberPets(MBR);
+
+        verify(authorizer, never()).checkPrimary(anyLong(), anyLong());
+        verify(mapper).updatePetDelete(PET, "1");
+        verify(mapper).updatePetDelete(200L, "1");
+        verify(mapper, never()).updatePetDelete(eq(300L), anyString());
+        verify(domainEvents).publishEvent(new PetDeletedEvent(PET));
+        verify(domainEvents).publishEvent(new PetDeletedEvent(200L));
+
+        ArgumentCaptor<BrupLinkSttsHstry> history = ArgumentCaptor.forClass(BrupLinkSttsHstry.class);
+        verify(mapper, times(3)).insertLinkHistory(history.capture());
+        BrupLinkSttsHstry mine = history.getAllValues().stream().filter(h -> Long.valueOf(12L).equals(h.getBrupRelSn()))
+                .findFirst().orElseThrow();
+        assertThat(mine.getMbrSn()).isEqualTo(MBR);
+        assertThat(mine.getLinkChgTypeCd()).isEqualTo("PETC0036");
+        verify(mapper).updateBrupRelUnlink(12L, "1");
+        /** 공동양육자 쪽 해제는 주양육자에게 알리지 않는다. 알림은 삭제된 반려동물 2마리의 공동양육자 몫뿐이다 */
+        ArgumentCaptor<NotificationEvent> event = ArgumentCaptor.forClass(NotificationEvent.class);
+        verify(events, times(2)).publish(event.capture());
+        assertThat(event.getAllValues()).extracting(NotificationEvent::mbrSn).containsOnly(7L);
+    }
+
+    @Test
+    void 파기_중_공동양육_연동이_이미_해제됐으면_이력을_남기지_않는다() {
+        when(mapper.selectLinkedRelsByMember(MBR)).thenReturn(List.of(memberRel(12L, 300L, CO_PARENT)));
+        when(mapper.updateBrupRelUnlink(12L, "1")).thenReturn(0);
+
+        service.purgeMemberPets(MBR);
+
+        verify(mapper, never()).insertLinkHistory(any());
+        verify(events, never()).publish(any(NotificationEvent.class));
+    }
+
+    @Test
+    void 파기할_연동이_없으면_아무것도_하지_않는다() {
+        when(mapper.selectLinkedRelsByMember(MBR)).thenReturn(List.of());
+
+        service.purgeMemberPets(MBR);
+
+        verify(mapper, never()).updatePetDelete(anyLong(), anyString());
+        verify(mapper, never()).updateBrupRelUnlink(anyLong(), anyString());
+    }
+
+    @Test
+    void 파기_중_한_마리가_실패하면_예외를_그대로_던져_전체가_롤백되게_한다() {
+        when(mapper.selectLinkedRelsByMember(MBR)).thenReturn(List.of(memberRel(10L, PET, PRIMARY)));
+        when(mapper.updatePetDelete(PET, "1")).thenReturn(0);
+
+        assertThatThrownBy(() -> service.purgeMemberPets(MBR)).isInstanceOf(CustomException.class);
     }
 
     @Test

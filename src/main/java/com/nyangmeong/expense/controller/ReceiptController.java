@@ -44,6 +44,7 @@ public class ReceiptController {
     }
 
     @Operation(summary = "영수증 원본 이미지")
+    @AiTool(name = "get_receipt_image", domain = "expense", kind = AiToolKind.READ)
     @GetMapping("/{recptSn}/image")
     public ResponseEntity<byte[]> getImage(@AuthenticationPrincipal LoginMember me, @PathVariable Long recptSn) {
         StoredFile image = receiptService.getImage(me.id(), recptSn);

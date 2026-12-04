@@ -114,6 +114,26 @@ public class NotificationService {
     }
 
     /**
+     * 이동 경로가 같은 본인 알림 읽음 처리 (채팅방 읽음 때 그 방 거래 알림, 0건이어도 성공)
+     *
+     * @return 읽음 처리한 건수
+     */
+    @Transactional
+    public int markReadByPath(Long mbrSn, String mvmnPath) {
+        return notificationMapper.updateReadByMvmnPath(mbrSn, mvmnPath);
+    }
+
+    /**
+     * 이동 경로가 같은 본인 알림 숨김 처리 (보낸 초대 취소 때 받은 사람의 초대 알림, 0건이어도 성공)
+     *
+     * @return 숨긴 건수
+     */
+    @Transactional
+    public int hideByPath(Long mbrSn, String mvmnPath) {
+        return notificationMapper.updateHideByMvmnPath(mbrSn, mvmnPath);
+    }
+
+    /**
      * 알림 설정 조회 (SCR-COM-008, 계정 단위)
      */
     @Transactional(readOnly = true)
@@ -132,7 +152,7 @@ public class NotificationService {
     @Transactional
     public NotificationSettingResponse updateSetting(Long mbrSn, NotificationSettingUpdateRequest req) {
         if (Boolean.TRUE.equals(req.careSchdlNotiRcptnYn()) && req.leadTimes().isEmpty()) {
-            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE);
+            throw new CustomException(ErrorCode.INVALID_INPUT_VALUE, "leadTimes");
         }
         NotificationReceiveSetting setting = new NotificationReceiveSetting();
         setting.setMbrSn(mbrSn);

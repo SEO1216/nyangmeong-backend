@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.nyangmeong.global.aitool.AiTool;
+import com.nyangmeong.global.aitool.AiToolKind;
+
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 
@@ -26,6 +29,7 @@ public class FileController {
     private final FileStore fileStore;
 
     @Operation(summary = "로그인 회원 누구나 여는 파일")
+    @AiTool(name = "get_shared_file", domain = "support", kind = AiToolKind.READ)
     @GetMapping("/{atchFileSn}")
     public ResponseEntity<byte[]> getShared(@PathVariable Long atchFileSn) {
         return toResponse(fileStore.loadShared(atchFileSn));

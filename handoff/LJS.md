@@ -2,26 +2,11 @@
 
 ## 지금 하는 것
 
-코드 튜터 가운데 층 — 구현 중 (승인 2026-12-04 14:31, 시작 2026-12-04 14:31)
-
-화면 ID 없음(팀 도구 `.claude/mods/nyangmeong-tutor`, 0.3.1 → 0.4.0). 프론트·ai 저장소 변경 없음, 프론트 연결 없음.
-
-- 입력 칸 `stages[].io`(선택): `{ kind: 'http' | 'call' | 'sql', head, in?, out?, fail? }`. `head`는 http면 `POST /api/...`, call이면 `메서드(인자)`, sql이면 `INSERT HLTH_LOG`처럼 SQL 종류·테이블. `in` 들어오는 것(요청 바디·넘기는 값·WHERE 조건), `out` 나가는 것(응답·돌려받는 값·바뀐 행), `fail` 실패(상태 코드·예외, http는 필수 권장). kind가 enum 밖이거나 head가 비면 `tutor_chain`이 거절한다 — 바꿀 파일: `hooks/register.tsx`(스키마·`StageInput`·`makeStages`), `types/index.d.ts`(`ChainStage.io`, `StageIo`) / 완료 조건 `명령:` mod 테스트(plugin-authoring 테스트 실행, `hooks/*.test.tsx` 전부 통과) + `./gradlew build -q` 종료 0
-- 가운데 층 그리기: 오른쪽 칸 맨 위(단계 설명·갈림길 아래, 코드 박스 위)에 둥근 테두리 칸 하나. 첫 줄 `⇄ HTTP`·`→ 호출`·`▤ SQL` + head(단계 레인 색), 이어서 `들어옴:`·`나감:`·`실패:`(빨강) 줄, 칸 폭에 맞춰 줄바꿈. io 없는 단계는 칸을 그리지 않는다. 세로선 줄 수(`stageRows`)에 이 칸 줄 수를 더한다. 패널 폭이 좁아 세 칸 가로 배치는 하지 않는다(레일 | 가운데 층+코드). 소스 보기(`fileView`) 중에는 그리지 않는다 — 바꿀 파일: `hooks/register.tsx` / 완료 조건 `명령:` 새 테스트 `hooks/stages.test.tsx` "가운데 층": http 단계에 메서드·경로·들어옴·나감·실패 글자가 보이고, io 없는 단계로 옮기면 안 보이고, sql 단계는 `▤ SQL`과 테이블이 보인다. `화면:` /reload-plugins 뒤 튜터로 한 기능 띄워 가운데 층 확인
-- 레일 카드 이름만(C안, 기획 제안): 카드에서 박스 번호 줄과 `↳` 갈림길 줄을 뺀다. 갈림길은 오른쪽(이미 `↳ 갈림길:`로 보임), 박스 번호는 머리 줄 `단계 2/5 · API 요청 (②③)`에 남는다. 카드 높이 3줄 고정이라 레일이 짧아진다 — 바꿀 파일: `hooks/register.tsx`(`showNums`·`branchRows`·`railRows`), `hooks/stages.test.tsx`(0.3.1 "박스 번호 줄" 테스트 기대를 C안에 맞게 고침: 카드엔 이름만, 갈림길은 오른쪽에) / 완료 조건 `명령:` 테스트 통과
-- 글자 그림(`asText`, 도구 결과로 돌아가는 요약)에 단계마다 io 한 줄(`⇄ POST /api/... · 실패 400`) — 바꿀 파일: `hooks/register.tsx` / 완료 조건 `명령:` 테스트에서 `tutor_chain` 결과 글자에 head가 보인다
-- SKILL.md 4-5에 io 규칙: 단계마다 넣는다(첫 단계가 사용자 행동뿐이면 생략 가능). 저장소를 넘는 단계는 http(메서드·경로, 바디 칸 이름 2~4개, 응답 칸, 실패 상태 코드), 같은 저장소는 call(넘기는 값·돌려받는 값), Mapper SQL 단계는 sql(SELECT/INSERT/UPDATE + 테이블, `DEL_YN` 조건 같은 핵심 WHERE). 값은 이번에 읽은 코드에서만(DTO 칸 이름은 Read로 확인). 5절 설명 형식에 "들어옴/나감" 한 줄 — 바꿀 파일: `skills/tutor/SKILL.md`, `README.md`(패널 모양 0.4.0 줄), `.claude-plugin/plugin.json` version 0.4.0 / 완료 조건 `화면:` 튜터 실행 시 도구 호출에 io가 들어간다
-
-### 추가 요청
-
-| 추가-1 | `hooks/register.tsx`, `types/index.d.ts`, `hooks/stages.test.tsx`, `skills/tutor/SKILL.md`, `README.md` | `명령:` mod 테스트 통과(가운데 층 칸 이름이 영어 `Input:`·`Body:`·`Output:`·`Error:`, `io.body` 여러 줄이 줄마다 그대로 보이고 긴 줄은 들여쓴 채 줄바꿈, 자르지 않음) + `./gradlew build -q` 0. `화면:` 튜터로 http 단계에 Body가 여러 줄로 보인다 | 요청 2026-12-04 14:44 "튜터 스킬 자체 수정: 인풋·바디·아웃풋을 영어로, 바디는 안 잘리게 정리" |
-| 추가-2 | `hooks/register.tsx`, `hooks/stages.test.tsx`, `skills/tutor/SKILL.md` | `명령:` mod 테스트 통과(http 단계 `Output`을 한 줄로 줘도 JSON·`{ }`·`[ ]` 모양이면 칸마다 줄바꿈·2칸 들여쓰기로 보인다. Body도 같은 규칙) + `./gradlew build -q` 0 | 요청 2026-12-04 14:47 "응답 바디는 한 줄이 아니라 줄바꿈 적용" |
-
-새 의존성: 없음
+코드 튜터 가운데 층 — 끝 (2026-12-04). `.claude/mods/nyangmeong-tutor` 0.4.0: `tutor_chain` `stages[].io`(kind http·call·sql, head·in·body·out·fail, kind 밖·빈 head 거절), 코드 박스 위 가운데 층 칸(영어 `Input`·`Body`·`Output`·`Error`, Body·Output은 JSON·한 줄 `{ }` 모양을 칸마다 줄바꿈·2칸 들여쓰기, 긴 줄은 자르지 않음), 레일 카드 이름만(C안, 박스 번호는 머리 줄), `asText` io 줄, SKILL.md io 규칙. 테스트 11개. 추가-1(영어 칸 이름·Body 자르지 않음)·추가-2(응답 바디 줄바꿈) 포함. 검증 `통과`(루프 clear 뒤), 사람 `확인` 2026-12-04(설치 캐시를 작업본으로 덮어써 화면 확인)
 
 ## 다음에 할 것
 
-- 코드 튜터 0.3.1 머지 뒤(사람): 각자 튜터 실행 → 최신화 안내 → `/reload-plugins`. 이 PC는 설치 캐시 0.3.0 폴더를 작업본으로 덮어써 확인했다(머지 뒤 자동 최신화로 바뀜)
+- 코드 튜터 0.4.0 머지 뒤(사람): 각자 튜터 실행 → 최신화 안내 → `/reload-plugins`. 이 PC는 설치 캐시 0.3.0 폴더를 작업본으로 덮어써 확인했다(머지 뒤 자동 최신화로 바뀜). PR 아직 없음(LJS 브랜치에 푸시만)
 - SCR-AIM-012 파일 GET 6개 연결 남음: ai 세션(ai-95) — `tool_prompts.yaml` 6개 설명(PDF 첨부는 열 수 없음, `part`는 full·face)·`tools.snapshot.json`. PR을 올리면 ai-95에 브랜치·PR 번호를 알린다. PR 본문에 알림: JAJ(`CheckupAttachmentController.getFile`)·SJM(`ReceiptController.getImage`·`PetCharacterController.getCharacterImage`·`ItemController.getImage`)·KSJ(`InquiryController.getImage`)에 `@AiTool` 한 줄, 경로·응답 변경 없음. 관찰 사진 `get_observation_photo`는 ai 연결 끝(2026-12-01, ai-95)
 - SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
 - 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)

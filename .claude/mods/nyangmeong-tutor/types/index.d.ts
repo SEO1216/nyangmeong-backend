@@ -62,6 +62,8 @@ export type Chain = {
   stage: number
   /** 지금 설명 중인 박스(0부터) */
   current: number
+  /** 패널 화면: flow = 전체 흐름도, stage = 단계 읽기. 없으면 stage(옛 저장값) */
+  view?: 'flow' | 'stage'
   /** 세로 레일 접힘. null이면 패널 폭으로 정한다(좁으면 접힘) */
   isRailFolded: boolean | null
 }

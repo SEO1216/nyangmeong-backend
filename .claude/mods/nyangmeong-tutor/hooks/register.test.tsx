@@ -39,6 +39,7 @@ test('코드 체인이 패널에 실제 줄로 그려지고 강조가 옮겨진�
   expect(JSON.stringify(res)).toContain('onElapsedRef.current()')
 
   for (const surface of ['terminal', 'desktop', 'vscode'] as const) {
+    await $.tool.call({ tool: 'mcp__nyangmeong-tutor__tutor_focus', stage: 0 })
     const ui = await $.ui.mount({ ...PANE, surface })
     expect((await ui.find({ type: 'Text', text: /단계 1\/2/ }))?.text).toBeTruthy()
     expect((await ui.find({ type: 'Text', text: /▶   4/ }))?.text).toContain('onElapsedRef')

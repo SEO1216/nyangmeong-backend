@@ -2,11 +2,25 @@
 
 ## 지금 하는 것
 
-코드 튜터 가운데 층 — 끝 (2026-12-04). `.claude/mods/nyangmeong-tutor` 0.4.0: `tutor_chain` `stages[].io`(kind http·call·sql, head·in·body·out·fail, kind 밖·빈 head 거절), 코드 박스 위 가운데 층 칸(영어 `Input`·`Body`·`Output`·`Error`, Body·Output은 JSON·한 줄 `{ }` 모양을 칸마다 줄바꿈·2칸 들여쓰기, 긴 줄은 자르지 않음), 레일 카드 이름만(C안, 박스 번호는 머리 줄), `asText` io 줄, SKILL.md io 규칙. 테스트 11개. 추가-1(영어 칸 이름·Body 자르지 않음)·추가-2(응답 바디 줄바꿈) 포함. 검증 `통과`(루프 clear 뒤), 사람 `확인` 2026-12-04(설치 캐시를 작업본으로 덮어써 화면 확인)
+코드 튜터 전체 흐름도 — 구현 중 (승인 2026-12-04 15:45, 시작 2026-12-04 15:43)
+
+화면 ID 없음(팀 도구 `.claude/mods/nyangmeong-tutor`, 0.4.0 → 0.5.0). 프론트·ai 저장소 변경 없음, 프론트 연결 없음. 사람 요청 2026-12-04 "흐름 보기가 어렵다 → 전체 흐름도 하나 추가".
+
+- 화면 상태: `Chain.view`(`'flow' | 'stage'`, 없으면 `'stage'`로 읽어 옛 저장값과 호환). `tutor_chain`을 부르면 `'flow'`로 시작, `tutor_focus`를 부르면 `'stage'`. 전체 흐름 화면에서 [단계 읽기 ▶](n)은 1단계로, 단계 화면 머리 줄 [전체 흐름](o)은 흐름도로. 소스 보기 중에는 흐름도를 그리지 않는다 — 바꿀 파일: `hooks/register.tsx`(상태·버튼·`goStage`), `types/index.d.ts` / 완료 조건 `명령:` mod 테스트(`claude plugin test .claude/mods/nyangmeong-tutor`) 전부 통과 + `./gradlew build -q` 0
+- 흐름도 그리기(입력 칸 추가 없음, 지금 `stages`·`io`·`arrow`에서 만든다): 머리 줄에 체인에 나오는 저장소만 고정 순서(프론트·AI 서버·백엔드·DB)로 세로 줄(`│`)을 세운다. 단계마다 그 레인 줄 위에 `● 2. AI 제목` 메모 한 줄. 레인이 바뀌는 단계 사이에 화살표 한 줄(`├──────▶│`, 왼쪽→오른쪽이든 반대든)과 그 위 이름 줄 = 다음 단계 `io.head`(http·sql), 없으면 앞 단계 마지막 박스 `arrow`. 마지막 레인이 첫 레인과 다르면 첫 레인으로 돌아오는 점선 `◀┄┄┄` 화살표 한 줄(이름은 `응답`). 단계 메모 줄은 눌러서 그 단계로 간다(`plain` 버튼). 레인 칸 폭은 패널 폭 ÷ 레인 수(최소 8칸), 이름이 길면 다음 줄로 넘긴다(자르지 않음) — 바꿀 파일: `hooks/register.tsx` / 완료 조건 `명령:` 새 테스트 `hooks/flow.test.tsx`: 체인 직후 패널에 레인 머리(`프론트`·`백엔드`·`DB`, 없는 `AI 서버`는 없음), 단계 메모, 레인이 바뀌는 곳 화살표와 `POST /api/logs` 이름, 돌아오는 `◀` 화살표가 보이고 코드 박스는 안 보인다. 메모를 누르면 그 단계 화면, [전체 흐름]으로 돌아온다, `tutor_focus` 뒤엔 단계 화면. `화면:` 튜터로 한 기능을 띄워 첫 화면이 흐름도
+- 기존 테스트: 체인 직후 단계 화면을 기대하는 `stages.test.tsx`·`register.test.tsx`는 체인 뒤 `tutor_focus`(stage 0)를 한 줄 넣어 단계 화면에서 확인하도록 고친다(기대값은 그대로)
+- 글자 요약(`asText`)에 `전체 흐름:` 줄들(`프론트 → AI 서버: POST /ai/conversations`)을 큰 흐름 줄 아래에 — 완료 조건 `명령:` 테스트에서 결과 글자 확인
+- SKILL.md: 4-6 채팅 3줄 뒤 "패널 첫 화면은 전체 흐름도" 안내, 레인이 바뀌는 단계에는 `io.head`(메서드·경로·SQL)를 꼭 넣는다(흐름도 화살표 이름이 된다), 5절 첫 `tutor_focus`가 단계 화면으로 넘긴다, 7절 마무리에서 `tutor_focus` 없이 [전체 흐름](o)으로 다시 볼 수 있다고 안내. README 패널 모양 0.5.0 줄, `plugin.json` 0.5.0 — 완료 조건 `화면:` 튜터 실행 시 흐름도가 먼저 뜬다
+
+### 추가 요청
+
+| 추가-1 | `hooks/register.tsx`, `hooks/flow.test.tsx`, `skills/tutor/SKILL.md`, `README.md` | `명령:` mod 테스트 통과(흐름도 화면에 [단계 읽기 ▶] 버튼이 없고, 흐름도 아래에 단계마다 `1. 이름 — desc` 번호 붙은 글이 보인다. 단계 이동은 흐름도의 단계 메모를 눌러서) + `./gradlew build -q` 0 | 요청 2026-12-04 15:55 "단계 읽기 버튼을 없애고 텍스트만 두고 하단에 각 단계별로 넘버링해서 텍스트로 정리, 각 단계는 흐름도에서 클릭해서 갈 수 있다" |
+
+새 의존성: 없음
 
 ## 다음에 할 것
 
-- 코드 튜터 0.4.0 머지 뒤(사람): 각자 튜터 실행 → 최신화 안내 → `/reload-plugins`. 이 PC는 설치 캐시 0.3.0 폴더를 작업본으로 덮어써 확인했다(머지 뒤 자동 최신화로 바뀜). PR 아직 없음(LJS 브랜치에 푸시만)
+- 코드 튜터 0.4.0 머지 뒤(사람): 각자 튜터 실행 → 최신화 안내 → `/reload-plugins`. 이 PC는 설치 캐시 0.3.0 폴더를 작업본으로 덮어써 확인했다(머지 뒤 자동 최신화로 바뀜). PR #343 병합됨
 - SCR-AIM-012 파일 GET 6개 연결 남음: ai 세션(ai-95) — `tool_prompts.yaml` 6개 설명(PDF 첨부는 열 수 없음, `part`는 full·face)·`tools.snapshot.json`. PR을 올리면 ai-95에 브랜치·PR 번호를 알린다. PR 본문에 알림: JAJ(`CheckupAttachmentController.getFile`)·SJM(`ReceiptController.getImage`·`PetCharacterController.getCharacterImage`·`ItemController.getImage`)·KSJ(`InquiryController.getImage`)에 `@AiTool` 한 줄, 경로·응답 변경 없음. 관찰 사진 `get_observation_photo`는 ai 연결 끝(2026-12-01, ai-95)
 - SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
 - 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)

@@ -225,6 +225,28 @@ function wrapIoLine(l: IoLine, room: number): string[] {
   return [lead + first[0], ...rest.map(p => lead + '  ' + p)]
 }
 
+/** 흐름도의 저장소 이동 하나: 단계 사이에서 레인이 바뀌는 곳, 끝에서 처음 레인으로 돌아오는 응답 */
+type FlowHop = { from: Lane; to: Lane; label: string; before: number; isReturn: boolean }
+
+/** 레인이 바뀌는 단계 사이마다 화살표. 이름은 다음 단계 io.head(http·sql), 없으면 앞 단계 마지막 박스 arrow */
+function flowHops(c: Chain): FlowHop[] {
+  const hops: FlowHop[] = []
+  for (let i = 0; i + 1 < c.stages.length; i++) {
+    const a = c.stages[i]
+    const b = c.stages[i + 1]
+    if (a.lane === b.lane) continue
+    const io = b.io && b.io.kind !== 'call' ? b.io.head : ''
+    const lastBox = c.boxes[a.boxes[a.boxes.length - 1] ?? -1]
+    hops.push({ from: a.lane, to: b.lane, label: io || lastBox?.arrow || '', before: i + 1, isReturn: false })
+  }
+  const first = c.stages[0]
+  const last = c.stages[c.stages.length - 1]
+  if (first && last && first.lane !== last.lane) {
+    hops.push({ from: last.lane, to: first.lane, label: '응답', before: c.stages.length, isReturn: true })
+  }
+  return hops
+}
+
 /** 박스가 들어 있는 단계 번호 */
 function stageOf(c: Chain, box: number): number {
   const at = c.stages.findIndex(s => s.boxes.includes(box))
@@ -339,7 +361,7 @@ async function focusBox($: any, index: number): Promise<Chain | null> {
   await update($, chain, old => {
     if (!old) return old
     const current = Math.max(0, Math.min(index, old.boxes.length - 1))
-    moved = { ...old, current, stage: stageOf(old, current) }
+    moved = { ...old, current, stage: stageOf(old, current), view: 'stage' }
     return moved
   })
   const c = moved as Chain | null
@@ -354,6 +376,12 @@ async function goStage($: any, index: number): Promise<Chain | null> {
   if (!c) return null
   const stage = Math.max(0, Math.min(index, c.stages.length - 1))
   return focusBox($, c.stages[stage]?.boxes[0] ?? 0)
+}
+
+/** 전체 흐름도로 돌아간다 */
+async function showFlow($: any) {
+  await update($, chain, old => (old ? { ...old, view: 'flow' } : old))
+  await update($, fileView, () => null)
 }
 
 async function toggleRail($: any, isFoldedNow: boolean) {
@@ -373,6 +401,11 @@ async function growFileView($: any, dir: 'up' | 'down') {
 function asText(c: Chain): string {
   const out: string[] = [`코드 체인 · ${c.feature} (단계 ${c.stages.length}개, 박스 ${c.boxes.length}개)`]
   out.push('큰 흐름: ' + c.stages.map((s, i) => (c.isAutoStages ? stageLabel(c, i) : `${stageLabel(c, i)}(${boxNums(s)})`)).join(' → '))
+  const hops = flowHops(c)
+  if (hops.length > 0) {
+    out.push('전체 흐름:')
+    for (const h of hops) out.push(`  ${LANE_NAME[h.from]} → ${LANE_NAME[h.to]}: ${h.label || '(이름 없음)'}`)
+  }
   c.stages.forEach((s, i) => {
     if (s.io) {
       out.push(`  ${IO_HEAD[s.io.kind]} ${i + 1}단계: ${s.io.head}${s.io.fail ? ` · Error ${s.io.fail}` : ''}`)
@@ -518,6 +551,7 @@ export const register: Register = on => {
       stage: 0,
       current: made.stages[0]?.boxes[0] ?? 0,
       isRailFolded: null,
+      view: 'flow',
     }
     await update($, chain, () => next)
     await update($, fileView, () => null)
@@ -731,18 +765,104 @@ export const register: Register = on => {
       </Box>
     )
 
+    /** 전체 흐름도: 레인마다 세로 줄, 단계 메모, 레인이 바뀌는 곳 화살표 */
+    const isFlow = c.view === 'flow' && !v
+    const flowLanes = LANES.filter(l => c.stages.some(s => s.lane === l))
+    const colW = Math.max(8, Math.floor(width / Math.max(1, flowLanes.length)))
+    const flowW = colW * flowLanes.length
+    const posOf = (l: Lane) => flowLanes.indexOf(l) * colW + 1
+    /** start 칸 앞까지 세로 줄만 그린 머리(그 뒤에는 글자가 온다) */
+    const lifeUntil = (start: number) => {
+      let s = ''
+      for (let x = 0; x < start; x++) s += flowLanes.some(l => posOf(l) === x) ? '│' : ' '
+      return s
+    }
+    const lifeAll = () => lifeUntil(flowW).replace(/\s+$/, '')
+    const arrowRow = (hop: FlowHop) => {
+      const a = posOf(hop.from)
+      const b = posOf(hop.to)
+      const lo = Math.min(a, b)
+      const hi = Math.max(a, b)
+      const line = hop.isReturn ? '┄' : '─'
+      let s = lifeUntil(lo)
+      for (let x = lo; x <= hi; x++) {
+        if (x === lo) s += a < b ? '├' : '│'
+        else if (x === hi) s += a < b ? '│' : '┤'
+        else if (a < b && x === hi - 1) s += '▶'
+        else if (a > b && x === lo + 1) s += '◀'
+        else if (flowLanes.some(l => posOf(l) === x)) s += '┼'
+        else s += line
+      }
+      for (let x = hi + 1; x < flowW; x++) s += flowLanes.some(l => posOf(l) === x) ? '│' : ' '
+      return s.replace(/\s+$/, '')
+    }
+    /** 글자 줄: start 칸에서 시작해 남은 폭에 맞춰 자르지 않고 나눈다 */
+    const textRows = (start: number, text: string) =>
+      wrapCells(text, Math.max(8, width - start)).map(part => lifeUntil(start) + part)
+
+    const drawFlow = () => {
+      const hops = flowHops(c)
+      const rows: any[] = []
+      c.stages.forEach((s, i) => {
+        for (const hop of hops.filter(x => x.before === i && !x.isReturn)) {
+          textRows(Math.min(posOf(hop.from), posOf(hop.to)) + 2, hop.label).forEach(t =>
+            rows.push(<Text color={LANE_COLOR[hop.to]}>{t}</Text>),
+          )
+          rows.push(<Text color="gray">{arrowRow(hop)}</Text>)
+        }
+        const p = posOf(s.lane)
+        rows.push(
+          <Button key={`flow-stage-${i}`} plain onPress={() => goStage($, i)}>
+            <Text dimColor>{lifeUntil(p)}</Text>
+            <Text bold color={LANE_COLOR[s.lane]}>{`● ${i + 1}. ${s.name}`}</Text>
+          </Button>,
+        )
+      })
+      for (const hop of hops.filter(x => x.isReturn)) {
+        rows.push(<Text color="gray">{arrowRow(hop) + ' ' + hop.label}</Text>)
+      }
+      return (
+        <Box key="tutor-flow" flexDirection="column">
+          <Text bold>
+            {flowLanes
+              .map(l => {
+                const name = LANE_NAME[l]
+                const cells = [...name].reduce((n, ch) => n + cellWidth(ch), 0)
+                return name + ' '.repeat(Math.max(1, colW - cells))
+              })
+              .join('')
+              .replace(/\s+$/, '')}
+          </Text>
+          <Text color="gray">{lifeAll()}</Text>
+          {rows}
+          <Text color="gray">{lifeAll()}</Text>
+        </Box>
+      )
+    }
+
     return (
       <Box flexDirection="column">
         <Text bold>{cut(c.feature, width)}</Text>
-        <Text dimColor>
-          {cut(`단계 ${c.stage + 1}/${c.stages.length} · ${st ? stageLabel(c, c.stage) : ''}${st && !c.isAutoStages ? ` (${boxNums(st)})` : ''}`, width)}
-        </Text>
+        {isFlow ? (
+          <Text dimColor>{cut(`전체 흐름 · 단계 ${c.stages.length}개 · 단계 이름(●)을 누르면 그 단계 코드로`, width)}</Text>
+        ) : (
+          <Box flexDirection="row" justifyContent="space-between">
+            <Text dimColor>
+              {cut(`단계 ${c.stage + 1}/${c.stages.length} · ${st ? stageLabel(c, c.stage) : ''}${st && !c.isAutoStages ? ` (${boxNums(st)})` : ''}`, width - 14)}
+            </Text>
+            <Button key="tutor-flow-open" hotkey="o" onPress={() => showFlow($)}>
+              전체 흐름
+            </Button>
+          </Box>
+        )}
         <Box key="tutor-legend" flexDirection="row" gap={1}>
           {LANES.filter(l => c.boxes.some(b => b.lane === l)).map(l => (
             <Text color={LANE_COLOR[l]}>{`● ${LANE_NAME[l]}`}</Text>
           ))}
         </Box>
-        {v && now ? (
+        {isFlow ? (
+          drawFlow()
+        ) : v && now ? (
           drawBox(now, c.current, width)
         ) : (
           <Box flexDirection="row">
@@ -751,10 +871,22 @@ export const register: Register = on => {
             {drawStage()}
           </Box>
         )}
-        <Box flexDirection="row" gap={1}>
-          <Button key="tutor-prev" hotkey="p" onPress={() => goStage($, c.stage - 1)}>◀ 이전</Button>
-          <Button key="tutor-next" hotkey="n" onPress={() => goStage($, c.stage + 1)}>다음 ▶</Button>
-        </Box>
+        {isFlow ? (
+          <Box key="tutor-flow-summary" flexDirection="column">
+            <Text> </Text>
+            <Text bold>단계 요약</Text>
+            {c.stages.flatMap((s, i) =>
+              wrapCells(`${i + 1}. ${s.name}${s.desc ? ` — ${s.desc}` : ''}`, Math.max(10, width - 3)).map((part, k) => (
+                <Text>{k === 0 ? part : '   ' + part}</Text>
+              )),
+            )}
+          </Box>
+        ) : (
+          <Box flexDirection="row" gap={1}>
+            <Button key="tutor-prev" hotkey="p" onPress={() => goStage($, c.stage - 1)}>◀ 이전</Button>
+            <Button key="tutor-next" hotkey="n" onPress={() => goStage($, c.stage + 1)}>다음 ▶</Button>
+          </Box>
+        )}
         {v ? drawFile(v) : null}
       </Box>
     )

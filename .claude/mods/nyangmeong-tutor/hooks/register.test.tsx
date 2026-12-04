@@ -62,7 +62,7 @@ test('코드 체인이 패널에 실제 줄로 그려지고 강조가 옮겨진�
   await fui.press({ key: 'tutor-file-close' } as any)
   await fui.unmount()
   const cui = await $.ui.mount({ ...PANE, surface: 'desktop' })
-  expect((await cui.find({ type: 'Text', text: /② 이동/ }))?.text).toBeTruthy()
+  expect((await cui.find({ type: 'Button', key: 'stage-1' } as any))?.text).toContain('② 이동')
   expect(await cui.find({ type: 'Text', text: /소스 ·/ })).toBeFalsy()
   await cui.unmount()
 

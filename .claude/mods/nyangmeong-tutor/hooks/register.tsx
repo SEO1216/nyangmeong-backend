@@ -6,9 +6,9 @@ import type { Chain, ChainBox, ChainLine, ChainStage, FileView, Lane } from '../
 const PANE = 'nyangmeong-tutor'
 const TITLE = '튜터 · 코드 체인'
 const MAX_LINES = 14
-/** 세로 레일 폭(칸). 접으면 번호만 */
-const RAIL_WIDTH = 16
-const RAIL_FOLDED_WIDTH = 4
+/** 세로 레일 폭(칸, 단계 카드 테두리 양쪽 2칸 포함). 오른쪽 세로선 1칸은 따로. 접으면 번호만 */
+const RAIL_WIDTH = 19
+const RAIL_FOLDED_WIDTH = 6
 /** 패널이 이 폭보다 좁으면 레일을 처음부터 접는다 */
 const RAIL_AUTO_FOLD_BELOW = 50
 const chain = atom({ plugin: 'nyangmeong-tutor', key: 'chain' } as const, null, {
@@ -20,6 +20,8 @@ const fileView = atom({ plugin: 'nyangmeong-tutor', key: 'file' } as const, null
 
 const LANE_NAME: Record<Lane, string> = { front: '프론트', ai: 'AI 서버', back: '백엔드', db: 'DB' }
 const LANE_COLOR: Record<Lane, string> = { front: 'cyan', ai: 'magenta', back: 'green', db: 'yellow' }
+/** 범례 순서: 요청이 흐르는 순서 */
+const LANES: Lane[] = ['front', 'ai', 'back', 'db']
 const NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫']
 
 type BoxInput = {
@@ -522,25 +524,72 @@ export const register: Register = on => {
     const railW = isFolded ? RAIL_FOLDED_WIDTH : RAIL_WIDTH
     const mainW = Math.max(20, width - railW - 1)
 
+    /** 박스 하나가 차지하는 줄 수(drawBox와 같은 줄바꿈 기준) */
+    const boxRows = (b: ChainBox, w: number) => {
+      let n = 2 + 1 + wrapCells(b.label, w - 4).length + (b.error ? 1 : 0)
+      for (const l of b.lines) n += 'gap' in l ? 1 : wrapCells(l.text, Math.max(10, w - 4 - 6)).length
+      if (b.arrow) n += wrapCells(`   ↓ ${b.arrow}`, w).length
+      return n
+    }
+
+    const cardRoom = railW - 2
+    const showNums = (s: ChainStage) => !isFolded && !c.isAutoStages && s.boxes.length > 0
+    /** 카드 안 보조 줄은 단계 이름 글자 첫 칸(● + 빈칸 = 2칸)에 맞춘다. 카드 안 전체가 버튼 하나라 어디를 눌러도 이동 */
+    const CARD_INDENT = '  '
+    const branchRows = (s: ChainStage) =>
+      !isFolded && s.branch
+        ? wrapCells(s.branch, cardRoom - CARD_INDENT.length - 2).map((part, k) => CARD_INDENT + (k === 0 ? '↳ ' : '  ') + part)
+        : []
+
+    /** 카드 사이 흐름 화살표(글자 없이 화살표만) */
+    const flowRow = (s: ChainStage, i: number) => {
+      if (i >= c.stages.length - 1) return null
+      return '  ↓'
+    }
+
     const drawRail = () => (
-      <Box flexDirection="column" width={railW} marginRight={1}>
+      <Box key="tutor-rail" flexDirection="column" width={railW}>
         <Button key="tutor-rail-fold" hotkey="f" onPress={() => toggleRail($, isFolded)}>
           {isFolded ? '»' : '« 접기'}
         </Button>
         {c.stages.flatMap((s, i) => {
           const isNow = i === c.stage
-          const dot = isNow ? '●' : i < c.stage ? '✔' : '○'
-          const label = isFolded ? `${dot}${i + 1}` : `${dot} ${stageLabel(c, i)}`
-          const rows = wrapCells(label, railW).map(part => (
-            <Text bold={isNow} color={LANE_COLOR[s.lane]} dimColor={!isNow}>
-              {part}
-            </Text>
-          ))
-          const branch =
-            !isFolded && s.branch ? wrapCells(`↳ ${s.branch}`, railW).map(part => <Text color="red">{part}</Text>) : []
-          const line = i < c.stages.length - 1 ? [<Text dimColor>{isFolded ? ' │' : '  │'}</Text>] : []
-          return [...rows, ...branch, ...line]
+          const label = isFolded ? String(i + 1) : cut(stageLabel(c, i), cardRoom - CARD_INDENT.length - 2)
+          const card = (
+            <Box
+              key={`stage-card-${i}`}
+              flexDirection="column"
+              width={railW}
+              borderStyle="round"
+              borderColor={isNow ? LANE_COLOR[s.lane] : 'gray'}
+            >
+              <Button key={`stage-${i}`} plain onPress={() => goStage($, i)}>
+                <Text bold={isNow} color={LANE_COLOR[s.lane]}>{isNow ? '●' : '○'}</Text>
+                <Text bold={isNow}>{' ' + label}</Text>
+                {showNums(s) ? <Text dimColor>{'\n' + CARD_INDENT + boxNums(s)}</Text> : null}
+                {branchRows(s).map(part => <Text color="red">{'\n' + part}</Text>)}
+              </Button>
+            </Box>
+          )
+          const flow = flowRow(s, i)
+          return flow ? [card, <Text key={`stage-flow-${i}`} dimColor>{flow}</Text>] : [card]
         })}
+      </Box>
+    )
+
+    const railRows =
+      1 + c.stages.reduce((n, s, i) => n + 3 + (showNums(s) ? 1 : 0) + branchRows(s).length + (flowRow(s, i) ? 1 : 0), 0)
+    const stageRows =
+      (st?.desc ? wrapCells(st.desc, mainW).length : 0) +
+      (st?.branch ? wrapCells(`↳ 갈림길: ${st.branch}`, mainW).length : 0) +
+      (st?.boxes ?? [c.current]).reduce((n, i) => n + (c.boxes[i] ? boxRows(c.boxes[i], mainW) : 0), 0)
+
+    /** 레일과 코드 사이 세로선: 둘 중 긴 쪽 줄 수만큼 */
+    const drawDivider = () => (
+      <Box key="tutor-divider" flexDirection="column" width={1}>
+        {Array.from({ length: Math.max(railRows, stageRows) }, () => (
+          <Text color="gray">│</Text>
+        ))}
       </Box>
     )
 
@@ -556,11 +605,17 @@ export const register: Register = on => {
       <Box flexDirection="column">
         <Text bold>{cut(c.feature, width)}</Text>
         <Text dimColor>{cut(`단계 ${c.stage + 1}/${c.stages.length} · ${st ? stageLabel(c, c.stage) : ''}`, width)}</Text>
+        <Box key="tutor-legend" flexDirection="row" gap={1}>
+          {LANES.filter(l => c.boxes.some(b => b.lane === l)).map(l => (
+            <Text color={LANE_COLOR[l]}>{`● ${LANE_NAME[l]}`}</Text>
+          ))}
+        </Box>
         {v && now ? (
           drawBox(now, c.current, width)
         ) : (
           <Box flexDirection="row">
             {drawRail()}
+            {drawDivider()}
             {drawStage()}
           </Box>
         )}

@@ -2,15 +2,16 @@
 
 ## 지금 하는 것
 
-SCR-AIM-012 AI 일정 생성 확인 · 멀티모달 GET 나머지 파일 6개 — 끝 (2026-12-01). 파일을 돌려주는 사용자용 GET 6개에 READ `@AiTool`(`response: "file"`): `get_checkup_attachment_file`(health, 이미지 또는 PDF)·`get_receipt_image`(expense)·`get_inquiry_image`(support)·`get_pet_character_image`·`get_item_image`(pet)·`get_shared_file`(support, `/api/files/{atchFileSn}`). 검증 `통과`(1회차, 도구 133개 중 file 7개), 사람 확인 2026-12-01. PDF는 ai 실행기가 image/*가 아니면 READ 실패로 돌린다(ai-95, 사람 결정)
+코드 튜터 패널: 큰 흐름 세로 레일 추가 — 끝 (2026-12-04). `.claude/mods/nyangmeong-tutor` 0.3.0: `tutor_chain` 선택 칸 `stages`(없으면 박스 하나 = 단계 하나, 빠진·겹친·범위 밖 박스는 거절), 왼쪽 세로 레일(레인 색·갈림길·접기 f, 50칸 미만이면 처음부터 접힘) + 오른쪽 지금 단계 박스, [이전]/[다음]은 단계 단위, `tutor_focus`에 `stage`, 글자 그림에 큰 흐름 줄, SKILL.md 단계 단위 설명, `hooks/stages.test.tsx` 3개. 검증 `통과`(1회차), 사람 `확인` 2026-12-04(패널 화면은 develop 머지 뒤 확인)
 
 ## 다음에 할 것
 
+- 코드 튜터 0.3.0 화면 확인(사람, develop 머지 뒤): 튜터 실행 → 최신화 안내 → `/reload-plugins` → 건강기록·건강 일지로 레일·접기·이전/다음·↗ 열기 확인. 머지 전 로컬 확인은 설치본이 develop 사본이라 `/reload-plugins`로 안 보인다(`claude --plugin-dir .claude/mods/nyangmeong-tutor`로 따로 띄워야 함, 해 보지 않음)
 - SCR-AIM-012 파일 GET 6개 연결 남음: ai 세션(ai-95) — `tool_prompts.yaml` 6개 설명(PDF 첨부는 열 수 없음, `part`는 full·face)·`tools.snapshot.json`. PR을 올리면 ai-95에 브랜치·PR 번호를 알린다. PR 본문에 알림: JAJ(`CheckupAttachmentController.getFile`)·SJM(`ReceiptController.getImage`·`PetCharacterController.getCharacterImage`·`ItemController.getImage`)·KSJ(`InquiryController.getImage`)에 `@AiTool` 한 줄, 경로·응답 변경 없음. 관찰 사진 `get_observation_photo`는 ai 연결 끝(2026-12-01, ai-95)
 - SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
 - 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)
 - AI 매니저 대응 범위 다음(사람 결정 2026-11-26·27): 도메인별 쓰기 카드 후보를 도메인마다 /start(pet은 2026-11-27 8개 끝·메인 바로가기 저장은 최상위 배열이라 뺌, health는 2026-11-27 6개 끝, 나머지 health 후보 8개는 뺌, place는 2026-11-27 즐겨찾기 저장 1개 끝, support 1:1 문의 쓰기 3개는 뺌(사람 2026-11-27). 회원은 2026-11-27 닉네임·프로필 사진 2개 끝(휴대전화번호는 뺌). 가계부 여러 건·조건 전체 삭제는 2026-11-27 끝(쿼리 번호 목록 칸), 남은 쓰기 카드 후보 없음. JAJ에게 표시·400 칸 이름만 바뀌었다고 알린다. 프론트 `milestones/LJS.md`에 `건강 등록·종료 카드 실행 확인 — 대기` 절 넣음. 서비스 400 칸 이름 포함, 남의 도메인은 담당과 먼저). 알림 설정 저장 카드는 2026-11-27 끝(enum 칸 `values`). 멀티모달 GET 7개는 2026-12-01 끝(채팅 사진·관리자·내부 파일 GET은 뺌). 채팅 읽기·`GET /members/me`는 일부러 뺌(상대 회원 글·복호화 개인정보). 표의 뺌(인증·탈퇴·비밀번호·이메일 변경·채팅 쓰기·신고·차단·좋아요·커뮤니티 글·댓글 쓰기·펫돌봄 거래 단계)에는 붙이지 않는다
-- 사람(공용 DB 적용, 발표 2026-12-08의 3~4일 전): README "시연용 시드 데이터" 11단계대로(아이템은 판매 중 58~87이 남는다, 2026-12-01). 로컬 확인용 `nyangmeong_check`는 확인 뒤 DROP. 먼저 팀에 알린다(테스트 계정 201~216의 반려동물·글이 새 데이터로 바뀌고 가짜 장소 512곳이 지워진다), 공용 DB 전체 mysqldump 백업
+- 공용 DB 시드 적용함(2026-12-03 11:41~11:49, 백업 뒤 seedClean·seedData 종료 0). 남은 README 적용 순서: 9 캐릭터, 10 사진, 11 FAQ 51. 시드가 fixed-accounts의 관리자 비밀번호를 fixed-password로 바꿔 랜딩 [관리자 로그인](프론트 데모 비밀번호는 app.seed.password 값)이 막혔다 → 사람이 시드 전 해시로 되돌림. 이 PC 로컬 설정은 fixed-accounts에서 관리자를 뺐다. 팀 공유 설정도 같은 문제(관리자를 빼거나 프론트 데모 관리자 비밀번호를 맞춘다) — 디스코드 공유본 고칠지 정하기(아이템은 판매 중 58~87이 남는다, 2026-12-01). 로컬 확인용 `nyangmeong_check`는 확인 뒤 DROP. 먼저 팀에 알린다(테스트 계정 201~216의 반려동물·글이 새 데이터로 바뀌고 가짜 장소 512곳이 지워진다), 공용 DB 전체 mysqldump 백업
 - 정하기(사람): 남긴 테스트 계정 닉네임(냥멍44975548·bbbbbbbbbb·냥멍TEST·dev60 등)이 주인공 알림·댓글에 보인다. 시연 전에 바꿀지
 - 도메인별 시드 확인 요청(PR에서): member YAY, pet·expense SJM, health JAJ, community·support KSJ
 - 정리(사람): 로컬 확인용 DB `nyangmeong_demo_seed`·`nyangmeong_seedcheck`와 로컬에 받은 공용 DB 덤프(암호문 있음)를 지운다

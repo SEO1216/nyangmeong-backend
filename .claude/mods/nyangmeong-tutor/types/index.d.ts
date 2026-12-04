@@ -19,11 +19,31 @@ export type ChainBox = {
   error?: string
 }
 
+/** 큰 흐름 한 단계: 박스 1개 이상을 묶는다 */
+export type ChainStage = {
+  name: string
+  lane: Lane
+  /** 이 단계의 박스 번호(0부터, 오름차순) */
+  boxes: number[]
+  /** 단계 설명 한 줄 */
+  desc?: string
+  /** 갈림길 한 줄 */
+  branch?: string
+}
+
 export type Chain = {
   feature: string
   boxes: ChainBox[]
+  /** 큰 흐름 단계. 입력에 없으면 박스 하나 = 단계 하나 */
+  stages: ChainStage[]
+  /** 단계를 입력으로 받지 않고 박스에서 만들었는지 */
+  isAutoStages: boolean
+  /** 지금 단계(0부터) */
+  stage: number
   /** 지금 설명 중인 박스(0부터) */
   current: number
+  /** 세로 레일 접힘. null이면 패널 폭으로 정한다(좁으면 접힘) */
+  isRailFolded: boolean | null
 }
 
 /** 앱 안 파일 보기 패널 */

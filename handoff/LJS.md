@@ -2,11 +2,11 @@
 
 ## 지금 하는 것
 
-코드 튜터 패널: 큰 흐름 세로 레일 추가 — 끝 (2026-12-04). `.claude/mods/nyangmeong-tutor` 0.3.0: `tutor_chain` 선택 칸 `stages`(없으면 박스 하나 = 단계 하나, 빠진·겹친·범위 밖 박스는 거절), 왼쪽 세로 레일(레인 색·갈림길·접기 f, 50칸 미만이면 처음부터 접힘) + 오른쪽 지금 단계 박스, [이전]/[다음]은 단계 단위, `tutor_focus`에 `stage`, 글자 그림에 큰 흐름 줄, SKILL.md 단계 단위 설명, `hooks/stages.test.tsx` 3개. 검증 `통과`(1회차), 사람 `확인` 2026-12-04(패널 화면은 develop 머지 뒤 확인)
+코드 튜터 가운데 층 — 끝 (2026-12-04). `.claude/mods/nyangmeong-tutor` 0.4.0: `tutor_chain` `stages[].io`(kind http·call·sql, head·in·body·out·fail, kind 밖·빈 head 거절), 코드 박스 위 가운데 층 칸(영어 `Input`·`Body`·`Output`·`Error`, Body·Output은 JSON·한 줄 `{ }` 모양을 칸마다 줄바꿈·2칸 들여쓰기, 긴 줄은 자르지 않음), 레일 카드 이름만(C안, 박스 번호는 머리 줄), `asText` io 줄, SKILL.md io 규칙. 테스트 11개. 추가-1(영어 칸 이름·Body 자르지 않음)·추가-2(응답 바디 줄바꿈) 포함. 검증 `통과`(루프 clear 뒤), 사람 `확인` 2026-12-04(설치 캐시를 작업본으로 덮어써 화면 확인)
 
 ## 다음에 할 것
 
-- 코드 튜터 0.3.0 화면 확인(사람, develop 머지 뒤): 튜터 실행 → 최신화 안내 → `/reload-plugins` → 건강기록·건강 일지로 레일·접기·이전/다음·↗ 열기 확인. 머지 전 로컬 확인은 설치본이 develop 사본이라 `/reload-plugins`로 안 보인다(`claude --plugin-dir .claude/mods/nyangmeong-tutor`로 따로 띄워야 함, 해 보지 않음)
+- 코드 튜터 0.4.0 머지 뒤(사람): 각자 튜터 실행 → 최신화 안내 → `/reload-plugins`. 이 PC는 설치 캐시 0.3.0 폴더를 작업본으로 덮어써 확인했다(머지 뒤 자동 최신화로 바뀜). PR 아직 없음(LJS 브랜치에 푸시만)
 - SCR-AIM-012 파일 GET 6개 연결 남음: ai 세션(ai-95) — `tool_prompts.yaml` 6개 설명(PDF 첨부는 열 수 없음, `part`는 full·face)·`tools.snapshot.json`. PR을 올리면 ai-95에 브랜치·PR 번호를 알린다. PR 본문에 알림: JAJ(`CheckupAttachmentController.getFile`)·SJM(`ReceiptController.getImage`·`PetCharacterController.getCharacterImage`·`ItemController.getImage`)·KSJ(`InquiryController.getImage`)에 `@AiTool` 한 줄, 경로·응답 변경 없음. 관찰 사진 `get_observation_photo`는 ai 연결 끝(2026-12-01, ai-95)
 - SCR-AIM-012 받은 공동양육 초대 읽기 도구 연결 남음: ai 세션 `data/tool_prompts.yaml` `list_received_caregiver_invitations` 설명·`tools.snapshot.json`·`tool_eval` T135(수락·거절 카드가 이 도구로 초대 번호를 얻는다, 응답 `ReceivedCaregiverInvitationSummary` — `docs/api/pet.md`). PR 본문에 SJM 알림: pet 도메인 컨트롤러·서비스·매퍼에 받은 초대 목록 메서드 하나씩 추가, 기존 메서드 변경 없음
 - 라우팅 플레이스 행 연결 남음: 공용 DB에 기준 데이터 변경 절 v0.15 (3) UPDATE 2개 실행(사람, 병합 뒤. 화면 ID·화면 이름으로 찾음 — 공용 DB 순서 값은 5·27로 바뀌어 있음. 이미 실행했으면 이 줄을 지운다), ai 저장소 `data/routes.snapshot.json` 갱신(ai 세션)

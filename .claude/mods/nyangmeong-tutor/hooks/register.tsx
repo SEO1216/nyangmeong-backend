@@ -1,14 +1,14 @@
 import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
-import type { Chain, ChainBox, ChainLine, ChainStage, FileView, Lane } from '../types'
+import type { Chain, ChainBox, ChainLine, ChainStage, FileView, IoKind, Lane, StageIo } from '../types'
 
 const PANE = 'nyangmeong-tutor'
 const TITLE = '튜터 · 코드 체인'
 const MAX_LINES = 14
-/** 세로 레일 폭(칸). 접으면 번호만 */
-const RAIL_WIDTH = 16
-const RAIL_FOLDED_WIDTH = 4
+/** 세로 레일 폭(칸, 단계 카드 테두리 양쪽 2칸 포함). 오른쪽 세로선 1칸은 따로. 접으면 번호만 */
+const RAIL_WIDTH = 19
+const RAIL_FOLDED_WIDTH = 6
 /** 패널이 이 폭보다 좁으면 레일을 처음부터 접는다 */
 const RAIL_AUTO_FOLD_BELOW = 50
 const chain = atom({ plugin: 'nyangmeong-tutor', key: 'chain' } as const, null, {
@@ -20,6 +20,10 @@ const fileView = atom({ plugin: 'nyangmeong-tutor', key: 'file' } as const, null
 
 const LANE_NAME: Record<Lane, string> = { front: '프론트', ai: 'AI 서버', back: '백엔드', db: 'DB' }
 const LANE_COLOR: Record<Lane, string> = { front: 'cyan', ai: 'magenta', back: 'green', db: 'yellow' }
+/** 범례 순서: 요청이 흐르는 순서 */
+const LANES: Lane[] = ['front', 'ai', 'back', 'db']
+/** 가운데 층 첫 줄 머리 */
+const IO_HEAD: Record<IoKind, string> = { http: '⇄ HTTP', call: '→ 호출', sql: '▤ SQL' }
 const NUM = ['①', '②', '③', '④', '⑤', '⑥', '⑦', '⑧', '⑨', '⑩', '⑪', '⑫']
 
 type BoxInput = {
@@ -32,7 +36,7 @@ type BoxInput = {
   arrow?: string
 }
 
-type StageInput = { name: string; lane: Lane; boxes: number[]; desc?: string; branch?: string }
+type StageInput = { name: string; lane: Lane; boxes: number[]; desc?: string; branch?: string; io?: StageIo }
 
 const CHAIN_SCHEMA = {
   type: 'object',
@@ -75,6 +79,19 @@ const CHAIN_SCHEMA = {
           boxes: { type: 'array', minItems: 1, items: { type: 'integer', minimum: 0 }, description: '이 단계의 박스 번호(0부터)' },
           desc: { type: 'string', description: '단계 설명 한 줄' },
           branch: { type: 'string', description: '갈림길 한 줄 (예: "400 칸별 오류 → ① 줄마다 표시")' },
+          io: {
+            type: 'object',
+            required: ['kind', 'head'],
+            description: '가운데 층: 이 단계에 들어오는 것·나가는 것. 저장소를 넘으면 http, 같은 저장소면 call, Mapper SQL이면 sql',
+            properties: {
+              kind: { type: 'string', enum: ['http', 'call', 'sql'] },
+              head: { type: 'string', description: 'http: "POST /api/health-logs", call: "save(dto)", sql: "INSERT HLTH_LOG"' },
+              in: { type: 'string', description: '들어오는 것 (쿼리·경로 값·헤더·넘기는 값·WHERE 조건). 요청 바디는 body에' },
+              body: { type: 'string', description: 'http 요청 바디(POST·PUT·PATCH). JSON이나 한 줄 { } 모양을 주면 칸마다 줄바꿈·2칸 들여쓰기로 펴서 보인다. GET은 비운다' },
+              out: { type: 'string', description: '나가는 것 (응답 바디·돌려받는 값·바뀐 행). { } [ ] 가 들어 있으면 한 줄로 줘도 칸마다 줄바꿈해 보인다' },
+              fail: { type: 'string', description: '실패 (상태 코드·예외, 예: "400 칸별 오류 · 404 없는 반려동물")' },
+            },
+          },
         },
       },
     },
@@ -94,6 +111,10 @@ function makeStages(boxes: ChainBox[], input?: StageInput[]): { stages: ChainSta
       owner.set(bi, si)
     }
     if (!s.boxes || s.boxes.length === 0) return `단계 ${si + 1}(${s.name})에 박스가 없습니다.`
+    if (s.io) {
+      if (!(s.io.kind in IO_HEAD)) return `단계 ${si + 1}(${s.name})의 io.kind는 http·call·sql 중 하나여야 합니다.`
+      if (!s.io.head || !s.io.head.trim()) return `단계 ${si + 1}(${s.name})의 io.head가 비었습니다.`
+    }
   }
   const missing = boxes.map((_, i) => i).filter(i => !owner.has(i))
   if (missing.length > 0) return `어느 단계에도 없는 박스가 있습니다: ${missing.join(', ')}`
@@ -103,8 +124,105 @@ function makeStages(boxes: ChainBox[], input?: StageInput[]): { stages: ChainSta
     boxes: [...s.boxes].sort((x, y) => x - y),
     ...(s.desc ? { desc: s.desc } : {}),
     ...(s.branch ? { branch: s.branch } : {}),
+    ...(s.io ? { io: cleanIo(s.io) } : {}),
   }))
   return { stages, isAuto: false }
+}
+
+/** 빈 칸을 빼고 가운데 층 입력을 정리한다 */
+function cleanIo(io: StageIo): StageIo {
+  return {
+    kind: io.kind,
+    head: io.head.trim(),
+    ...(io.in ? { in: io.in } : {}),
+    ...(io.out ? { out: io.out } : {}),
+    ...(io.body ? { body: io.body } : {}),
+    ...(io.fail ? { fail: io.fail } : {}),
+  }
+}
+
+/** 가운데 층 글자 줄: 첫 줄 머리 + 들어옴·나감·실패 */
+type IoRowKind = 'head' | 'in' | 'body' | 'out' | 'fail'
+type IoLine = { text: string; kind: IoRowKind; indent: number }
+
+/** JSON이 아닌 한 줄 객체 모양({ a, b: [ … ] })을 괄호·쉼표마다 줄바꿈하고 2칸씩 들여 쓴다. 따옴표 안은 건드리지 않는다 */
+function formatLoose(text: string): string[] {
+  const out: string[] = []
+  let cur = ''
+  let depth = 0
+  let quote: string | null = null
+  let prev = ''
+  const push = () => {
+    if (cur.trim()) out.push('  '.repeat(depth) + cur.trim())
+    cur = ''
+  }
+  for (const ch of text) {
+    if (quote) {
+      cur += ch
+      if (ch === quote && prev !== '\\') quote = null
+    } else if (ch === '"' || ch === "'") {
+      quote = ch
+      cur += ch
+    } else if (ch === '{' || ch === '[') {
+      cur += ch
+      push()
+      depth++
+    } else if (ch === '}' || ch === ']') {
+      push()
+      depth = Math.max(0, depth - 1)
+      cur = ch
+    } else if (ch === ',') {
+      cur += ch
+      push()
+    } else {
+      cur += ch
+    }
+    prev = ch
+  }
+  push()
+  return out
+}
+
+/** JSON이면 2칸 들여쓰기로 펴고, 한 줄 객체 모양이면 괄호·쉼표마다 줄바꿈, 이미 여러 줄이면 받은 줄 그대로(탭은 2칸) */
+function prettyBody(text: string): string[] {
+  try {
+    const parsed = JSON.parse(text)
+    if (parsed !== null && typeof parsed === 'object') return JSON.stringify(parsed, null, 2).split('\n')
+  } catch {
+    /* JSON 아님 */
+  }
+  const lines = text.replace(/\r\n/g, '\n').replace(/\t/g, '  ').replace(/\n+$/, '').split('\n')
+  if (lines.length === 1 && /[{[]/.test(text)) return formatLoose(text)
+  return lines
+}
+
+/** 칸 하나: 한 줄 값은 "Label: 값", 여러 줄 값(Body는 항상)은 "Label:" 아래에 줄마다 2칸 들여 쓴다 */
+function ioField(label: string, value: string, kind: IoRowKind, isBlock: boolean): IoLine[] {
+  const lines = isBlock ? prettyBody(value) : value.replace(/\r\n/g, '\n').split('\n')
+  if (!isBlock && lines.length === 1) return [{ text: `${label}: ${lines[0]}`, kind, indent: 0 }]
+  return [{ text: `${label}:`, kind, indent: 0 }, ...lines.map(l => ({ text: l, kind, indent: 2 }))]
+}
+
+/** 가운데 층 글자 줄: 첫 줄 머리 + Input·Body·Output·Error */
+function ioLines(io: StageIo): IoLine[] {
+  const out: IoLine[] = [{ text: `${IO_HEAD[io.kind]} ${io.head}`, kind: 'head', indent: 0 }]
+  if (io.in) out.push(...ioField('Input', io.in, 'in', false))
+  if (io.body) out.push(...ioField('Body', io.body, 'body', true))
+  /** 응답 바디처럼 { } [ ] 가 든 Output은 Body와 같이 줄바꿈해 편다 */
+  if (io.out) out.push(...ioField('Output', io.out, 'out', /[{[]/.test(io.out)))
+  if (io.fail) out.push(...ioField('Error', io.fail, 'fail', false))
+  return out
+}
+
+/** 줄 하나를 폭에 맞춰 자르지 않고 나눈다. 이어지는 줄은 원래 들여쓰기 + 2칸 */
+function wrapIoLine(l: IoLine, room: number): string[] {
+  const own = l.text.length - l.text.trimStart().length
+  const lead = ' '.repeat(l.indent + own)
+  const body = l.text.trimStart()
+  const first = wrapCells(body, Math.max(4, room - lead.length))
+  if (first.length === 1) return [lead + body]
+  const rest = wrapCells(body.slice(first[0].length), Math.max(4, room - lead.length - 2))
+  return [lead + first[0], ...rest.map(p => lead + '  ' + p)]
 }
 
 /** 박스가 들어 있는 단계 번호 */
@@ -256,6 +374,10 @@ function asText(c: Chain): string {
   const out: string[] = [`코드 체인 · ${c.feature} (단계 ${c.stages.length}개, 박스 ${c.boxes.length}개)`]
   out.push('큰 흐름: ' + c.stages.map((s, i) => (c.isAutoStages ? stageLabel(c, i) : `${stageLabel(c, i)}(${boxNums(s)})`)).join(' → '))
   c.stages.forEach((s, i) => {
+    if (s.io) {
+      out.push(`  ${IO_HEAD[s.io.kind]} ${i + 1}단계: ${s.io.head}${s.io.fail ? ` · Error ${s.io.fail}` : ''}`)
+      if (s.io.body) out.push('    Body:', ...prettyBody(s.io.body).map(l => '      ' + l))
+    }
     if (s.branch) out.push(`  ↳ ${i + 1}단계 갈림길: ${s.branch}`)
   })
   c.boxes.forEach((b, i) => {
@@ -522,25 +644,81 @@ export const register: Register = on => {
     const railW = isFolded ? RAIL_FOLDED_WIDTH : RAIL_WIDTH
     const mainW = Math.max(20, width - railW - 1)
 
+    /** 박스 하나가 차지하는 줄 수(drawBox와 같은 줄바꿈 기준) */
+    const boxRows = (b: ChainBox, w: number) => {
+      let n = 2 + 1 + wrapCells(b.label, w - 4).length + (b.error ? 1 : 0)
+      for (const l of b.lines) n += 'gap' in l ? 1 : wrapCells(l.text, Math.max(10, w - 4 - 6)).length
+      if (b.arrow) n += wrapCells(`   ↓ ${b.arrow}`, w).length
+      return n
+    }
+
+    /** 레일 카드는 이름만(C안). 박스 번호는 머리 줄, 갈림길은 오른쪽에 보인다. 카드 안 전체가 버튼 하나라 어디를 눌러도 이동 */
+    const cardRoom = railW - 2
+
+    /** 카드 사이 흐름 화살표(글자 없이 화살표만) */
+    const flowRow = (s: ChainStage, i: number) => {
+      if (i >= c.stages.length - 1) return null
+      return '  ↓'
+    }
+
     const drawRail = () => (
-      <Box flexDirection="column" width={railW} marginRight={1}>
+      <Box key="tutor-rail" flexDirection="column" width={railW}>
         <Button key="tutor-rail-fold" hotkey="f" onPress={() => toggleRail($, isFolded)}>
           {isFolded ? '»' : '« 접기'}
         </Button>
         {c.stages.flatMap((s, i) => {
           const isNow = i === c.stage
-          const dot = isNow ? '●' : i < c.stage ? '✔' : '○'
-          const label = isFolded ? `${dot}${i + 1}` : `${dot} ${stageLabel(c, i)}`
-          const rows = wrapCells(label, railW).map(part => (
-            <Text bold={isNow} color={LANE_COLOR[s.lane]} dimColor={!isNow}>
-              {part}
-            </Text>
-          ))
-          const branch =
-            !isFolded && s.branch ? wrapCells(`↳ ${s.branch}`, railW).map(part => <Text color="red">{part}</Text>) : []
-          const line = i < c.stages.length - 1 ? [<Text dimColor>{isFolded ? ' │' : '  │'}</Text>] : []
-          return [...rows, ...branch, ...line]
+          const label = isFolded ? String(i + 1) : cut(stageLabel(c, i), cardRoom - 2)
+          const card = (
+            <Box
+              key={`stage-card-${i}`}
+              flexDirection="column"
+              width={railW}
+              borderStyle="round"
+              borderColor={isNow ? LANE_COLOR[s.lane] : 'gray'}
+            >
+              <Button key={`stage-${i}`} plain onPress={() => goStage($, i)}>
+                <Text bold={isNow} color={LANE_COLOR[s.lane]}>{isNow ? '●' : '○'}</Text>
+                <Text bold={isNow}>{' ' + label}</Text>
+              </Button>
+            </Box>
+          )
+          const flow = flowRow(s, i)
+          return flow ? [card, <Text key={`stage-flow-${i}`} dimColor>{flow}</Text>] : [card]
         })}
+      </Box>
+    )
+
+    /** 가운데 층 줄(테두리 안 폭에 맞춰 줄바꿈) */
+    const ioRoom = Math.max(10, mainW - 4)
+    function ioRows(io: StageIo) {
+      return ioLines(io).flatMap(l => wrapIoLine(l, ioRoom).map(part => ({ part, kind: l.kind })))
+    }
+    const drawIo = (s: ChainStage) =>
+      s.io ? (
+        <Box key="tutor-io" flexDirection="column" borderStyle="round" borderColor={LANE_COLOR[s.lane]} paddingX={1}>
+          {ioRows(s.io).map(r => (
+            <Text bold={r.kind === 'head'} color={r.kind === 'head' ? LANE_COLOR[s.lane] : r.kind === 'fail' ? 'red' : undefined}>
+              {r.part}
+            </Text>
+          ))}
+        </Box>
+      ) : null
+
+    const railRows =
+      1 + c.stages.reduce((n, s, i) => n + 3 + (flowRow(s, i) ? 1 : 0), 0)
+    const stageRows =
+      (st?.desc ? wrapCells(st.desc, mainW).length : 0) +
+      (st?.branch ? wrapCells(`↳ 갈림길: ${st.branch}`, mainW).length : 0) +
+      (st?.io ? 2 + ioRows(st.io).length : 0) +
+      (st?.boxes ?? [c.current]).reduce((n, i) => n + (c.boxes[i] ? boxRows(c.boxes[i], mainW) : 0), 0)
+
+    /** 레일과 코드 사이 세로선: 둘 중 긴 쪽 줄 수만큼 */
+    const drawDivider = () => (
+      <Box key="tutor-divider" flexDirection="column" width={1}>
+        {Array.from({ length: Math.max(railRows, stageRows) }, () => (
+          <Text color="gray">│</Text>
+        ))}
       </Box>
     )
 
@@ -548,6 +726,7 @@ export const register: Register = on => {
       <Box flexDirection="column" width={mainW}>
         {st?.desc ? wrapCells(st.desc, mainW).map(part => <Text>{part}</Text>) : null}
         {st?.branch ? wrapCells(`↳ 갈림길: ${st.branch}`, mainW).map(part => <Text color="red">{part}</Text>) : null}
+        {st ? drawIo(st) : null}
         {(st?.boxes ?? [c.current]).map(i => (c.boxes[i] ? drawBox(c.boxes[i], i, mainW) : null))}
       </Box>
     )
@@ -555,12 +734,20 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         <Text bold>{cut(c.feature, width)}</Text>
-        <Text dimColor>{cut(`단계 ${c.stage + 1}/${c.stages.length} · ${st ? stageLabel(c, c.stage) : ''}`, width)}</Text>
+        <Text dimColor>
+          {cut(`단계 ${c.stage + 1}/${c.stages.length} · ${st ? stageLabel(c, c.stage) : ''}${st && !c.isAutoStages ? ` (${boxNums(st)})` : ''}`, width)}
+        </Text>
+        <Box key="tutor-legend" flexDirection="row" gap={1}>
+          {LANES.filter(l => c.boxes.some(b => b.lane === l)).map(l => (
+            <Text color={LANE_COLOR[l]}>{`● ${LANE_NAME[l]}`}</Text>
+          ))}
+        </Box>
         {v && now ? (
           drawBox(now, c.current, width)
         ) : (
           <Box flexDirection="row">
             {drawRail()}
+            {drawDivider()}
             {drawStage()}
           </Box>
         )}

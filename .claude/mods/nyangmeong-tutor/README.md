@@ -4,7 +4,7 @@
 
 - 스킬: `skills/tutor/SKILL.md`, 기능 지도: `skills/tutor/references/feature-map.md`
 - 패널(mod): `hooks/register.tsx`. 도구 `tutor_chain`, `tutor_focus`와 명령 `/tutor-panel`(패널 다시 열기)을 등록합니다.
-- 패널 모양(0.3.0~): 왼쪽 세로 레일에 큰 흐름 단계(레인 색, 갈림길 `↳`), 오른쪽에 지금 단계의 코드 박스. [◀ 이전]/[다음 ▶](p/n)은 단계 단위, [« 접기](f)로 레일을 번호만 남기고 접습니다. 패널이 좁으면 처음부터 접혀 있습니다.
+- 패널 모양(0.3.0~): 왼쪽 세로 레일에 큰 흐름 단계(레인 색, 갈림길 `↳`), 오른쪽에 지금 단계의 코드 박스. 레일의 단계를 누르면 그 단계로 이동하고, [◀ 이전]/[다음 ▶](p/n)은 단계 단위, [« 접기](f)로 레일을 번호만 남기고 접습니다. 패널이 좁으면 처음부터 접혀 있습니다. 0.4.0부터 레일 카드는 단계 이름만 보이고, 오른쪽 코드 박스 위에 가운데 층(그 단계의 HTTP 요청·호출·SQL과 `Input`·`Body`·`Output`·`Error`)이 보입니다. Body는 JSON을 펴서 한 줄씩, 긴 줄은 자르지 않고 줄바꿈합니다.
 - 설치: 세 저장소의 `.claude/settings.json`은 켜기만 하고 내려받지 않습니다. 쓰려는 저장소(frontend, backend, ai)마다 한 번 설치합니다.
   - VS Code: `/plugins` → Marketplaces 탭에서 `nyangmeong-backend` 새로 고침 → Plugins 탭에서 `nyangmeong-tutor` Install → "Install for this project"
   - Claude 데스크톱 앱: 입력창 옆 + → Plugins → 마켓플레이스가 없으면 Add marketplace에 `kkori-lab/nyangmeong-backend` → Add plugin에서 `nyangmeong-tutor`
